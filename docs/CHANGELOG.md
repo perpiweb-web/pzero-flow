@@ -1,5 +1,12 @@
 # Changelog
 
+## Documentation, 2026-12-07
+
+No plugin change (still 2.2.7).
+
+- README and README.fr open on the five trades and on what sets the packs apart (every finding carries its evidence), with an output excerpt per pack on a made-up site; the engine moves to "Under the hood".
+- New `docs/DATA.md`: the exports worth providing per pack, and how to feed a pack from a data server the user runs.
+
 ## 2.2.7
 
 Findings as data in the two other audit packs, each run on one real phase.

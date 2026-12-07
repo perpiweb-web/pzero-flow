@@ -2,13 +2,148 @@
 
 [English version](README.md)
 
-Un flux de livraison orchestré pour Claude Code : le modèle de la session planifie, délègue à des sous-agents ouvriers classés par niveau et relit leur travail de façon contradictoire, et des packs le spécialisent par métier.
+Des audits et des livrables pour Claude Code où **chaque constat porte sa preuve**. Une commande déroule toute la méthode d'un métier : des ouvriers font le travail, un second agent qui ne l'a pas fait cherche à le prendre en défaut, et rien n'est publié, envoyé ni modifié en ligne sans votre accord cité mot pour mot.
 
 ```
-/pzero-flow add rate limiting to the public API
+/pzero-flow seo: audit https://example.com, goal: quote requests
 ```
 
-## Fonctionnement
+Cinq métiers sont fournis. Chacun est un pack : des phases fixes, des livrables fixes, une liste de contrôle de relecture et des garde-fous.
+
+| Métier | Commande | Ce que vous obtenez |
+|---|---|---|
+| [Audit SEO](plugins/pzero-flow/skills/pzero-flow/packs/seo/PACK.md) | `/pzero-flow seo: audit https://example.com, goal: quote requests` | Explore le site poliment, puis audite la technique, le contenu et le maillage interne. 15 actions au plus, classées par valeur business. En lecture seule sauf si vous demandez `audit and fix`. |
+| [Audit de publicité sur les moteurs](plugins/pzero-flow/skills/pzero-flow/packs/ads-audit/PACK.md) | `/pzero-flow ads-audit: audit the exports in ./exports, goal: paid bookings` | Travaille sur des rapports exportés, jamais sur le compte. Le suivi des conversions est vérifié en premier ; chaque montant est calculé sur les fichiers, aucun n'est une prévision. |
+| [Article SEO](plugins/pzero-flow/skills/pzero-flow/packs/seo-article/PACK.md) | `/pzero-flow seo-article: write about migrating off WordPress, my notes are in ./notes` | Un article sourcé, bâti sur votre propre matière. S'arrête s'il n'apporte rien de neuf. Faits vérifiés par un agent qui ne l'a pas écrit. Ne publie jamais. |
+| [Refonte](plugins/pzero-flow/skills/pzero-flow/packs/redesign/PACK.md) | `/pzero-flow redesign: rework site/index.html, keep the look, fix what blocks contact` | Inventaire avant et après : rien ne disparaît sans votre accord. Les parcours de contact et d'achat sont exercés, pas supposés. |
+| [Audit de code](plugins/pzero-flow/skills/pzero-flow/packs/code-audit/PACK.md) | `/pzero-flow code-audit: audit this repository before the release` | Audit en lecture seule de la sécurité, de la robustesse et de la maintenabilité. Chaque constat à son fichier et sa ligne. N'affiche jamais une valeur de secret. |
+
+Chaque pack a été essayé sur un cas réel, et ses règles ont été corrigées d'après ce que cet essai a raté. Le moteur en dessous est un orchestrateur généraliste : sans pack, `/pzero-flow <tâche>` planifie, délègue et relit n'importe quelle tâche de développement.
+
+## Installation
+
+### Depuis la marketplace
+
+Dans Claude Code :
+
+```
+/plugin marketplace add perpiweb-web/pzero-flow
+/plugin install pzero-flow@pzero-flow
+/plugin install pzero-progress@pzero-flow
+```
+
+Redémarrer ensuite la session. Les skills et agents d'une extension portent un espace de noms : la skill est `/pzero-flow:pzero-flow`, les agents `pzero-flow:pzero-careful` et ainsi de suite. pzero-progress est facultatif ; le flux fonctionne sans lui.
+
+Sans le système d'extensions, ou si le mod de progression n'apparaît pas : [installation à la main](#à-la-main).
+
+## Ce que produit chaque pack
+
+Les extraits ci-dessous sont écrits sur un site fictif, au format exact des packs (champs et gravités en anglais).
+
+### Audit SEO
+
+Phases : inventaire, audit technique, contenu et intention, maillage interne, puis une liste d'actions classées. Le mode `audit and fix` ajoute une phase de correction et une de vérification pour les actions que vous choisissez.
+
+Livrables dans `seo-audit/` : `inventory.csv`, `links.csv`, trois `findings-*.csv` avec leur `.md` généré, `proposed-links.csv`, et `actions.md` (limites des données, décisions qui vous reviennent, puis 15 actions au plus). Un constat ressemble à ceci :
+
+```
+T3 [severity: major] https://example.com/services/ | Canonical points to a URL that redirects | evidence: <link rel="canonical" href="https://example.com/service/">; GET /service/ answers 301 to /services/ | method: inventory.csv, row of /services/, then one re-fetch of the canonical | fix: set the canonical to https://example.com/services/
+```
+
+Positions, volumes et scores de vitesse viennent d'un fichier fourni ou d'un outil réellement lancé. Sinon le pack écrit « unknown ». Une page modifiée depuis moins de 60 jours est signalée, pas touchée.
+
+### Audit de publicité sur les moteurs
+
+Phases : prise en main et normalisation des exports, suivi des conversions (en premier et seul), gaspillage, structure et annonces, puis une liste d'actions classées.
+
+Livrables dans `ads-audit/` : `data/*.csv` normalisés, `intake.md`, trois `findings-*.csv` avec leur `.md` généré, `negatives.csv`, et `actions.md`. Un constat ressemble à ceci :
+
+```
+W2 [severity: major] Search - Generic / terms containing "free" | 41 search terms spent with no conversion | evidence: 212 clicks, 187.40 EUR, 0 conversions, 2026-01-01 to 2026-01-31, search_terms.csv where term contains "free" | method: _scripts/waste/themes.py | fix: add "free" as a phrase negative; tested against brand and converting terms, blocks none
+```
+
+Tant que le suivi n'est pas prouvé fiable, aucune action ne monte un budget ni une enchère. L'orchestrateur recalcule les chiffres avec son propre script, pas celui de l'ouvrier.
+
+### Article SEO
+
+Phases : recherche, contrôle de cannibalisation, seuil d'effort (cet article apporte-t-il assez de choses que les pages existantes n'ont pas), brouillon, vérification des faits par un nouvel agent, on-page.
+
+Livrables dans `article/<slug>/` : `research.md`, `facts.csv`, `overlap.md`, `outline.md`, `draft.md`, `claims.csv`, `on-page.md`, `handoff.md`. La vérification écrit une ligne par affirmation :
+
+```
+excerpt,support,status
+"The switch took six weeks, from the first export to the last redirect.",E2 (project log),supported
+"Most sites lose a third of their traffic after a migration.",none,unsupported
+```
+
+Un brouillon qui garde une ligne `unsupported` repart en écriture ou perd la phrase. Le rédacteur n'a pas le droit de vous prêter une expérience que votre matière ne contient pas.
+
+### Refonte
+
+Phases : inventaire avant, diagnostic, une direction que vous approuvez ligne par ligne, construction, inventaire après et comparaison, contrôle des conversions.
+
+Livrables dans `redesign/` : les deux inventaires, `diff.csv`, `diagnosis.md`, `direction.md`, `conversion-check.md`, `changes.md`, captures avant et après. La comparaison fait foi :
+
+```
+page,type,identifier,change,before,after,status,reason
+index,form_field,phone,removed,optional,,unapproved,
+index,heading,"Ten fields, one expert each",changed,h2,h2 (new wording),approved,"user: yes to the new title"
+```
+
+Le flux ne se clôt pas tant qu'une ligne est `unapproved` : vous dites oui, ou le changement est défait. Rien n'est déployé.
+
+### Audit de code
+
+Phases : carte du projet, puis sécurité, robustesse et maintenabilité en parallèle, puis une liste d'actions classées.
+
+Livrables dans `code-audit/` (ou hors du projet si ce dossier pouvait partir en production) : `map.csv`, `map.md`, trois `findings-*.csv` avec leur `.md` généré, `actions.md`. Un constat ressemble à ceci :
+
+```
+S2 [severity: major] api/upload.php:41 | The file name sent by the client reaches the write path unfiltered | evidence: move_uploaded_file($tmp, $dir . $_FILES['f']['name']) | method: read api/upload.php:30-45; proof script _scripts/security/traversal.py on made-up names | fix: build the name server-side and keep only an extension from an allow-list
+```
+
+Un secret est signalé par son emplacement et sa nature, jamais par sa valeur. Une faille qui n'est pas tracée du point d'entrée jusqu'au puits porte la mention `suspected:`. Rien n'est modifié dans le projet, et une empreinte le prouve.
+
+## Ce qu'il ne fait pas
+
+- Aucune note sur 100, aucun score, aucune prévision de trafic ni de chiffre d'affaires.
+- Aucune connexion à vos comptes : les packs d'audit lisent des fichiers que vous exportez. Voir [docs/DATA.md](docs/DATA.md) (en anglais) pour les exports utiles et les connexions facultatives.
+- Aucun déploiement, push, publication, courriel, appel d'API payante ni suppression sans que la consigne cite votre autorisation mot pour mot.
+- Aucune prétention de maturité : chaque pack a un seul essai réel derrière lui. Le format « constats en données » des trois packs d'audit a été essayé sur une phase chacun.
+
+## Apporter ses données
+
+Les packs `seo` et `ads-audit` fonctionnent sans aucune connexion : déposez vos exports Search Console, analytics ou régie publicitaire dans un dossier et nommez-le dans la tâche. [docs/DATA.md](docs/DATA.md) (en anglais) liste les exports utiles par pack, et la façon d'alimenter un pack depuis un serveur MCP que vous faites tourner vous-même.
+
+## Utilisation
+
+```
+/pzero-flow fix the crash when the import file is empty, and add a test for it
+```
+
+```
+/pzero-flow changelog: release notes for v1.4.0
+```
+
+```
+/pzero-flow seo: audit https://example.com, goal: quote requests
+```
+
+```
+/pzero-flow code-audit: audit this repository before the release
+```
+
+La troisième ligne lance le pack `seo` fourni ; ses livrables arrivent dans `seo-audit/`. La seconde lance le pack `changelog` si vous en avez un (l'exemple de [docs/PACKS.md](docs/PACKS.md)) ; sinon elle s'exécute comme une tâche ordinaire. `/pzero-flow packs` montre les packs disponibles. Installé depuis la marketplace, taper `/pzero-flow:pzero-flow` au lieu de `/pzero-flow`.
+
+## Barre de progression
+
+Avec pzero-progress chargé, une barre au-dessus de l'invite affiche le titre du flux, sa phase et les tâches acceptées sur le nombre prévu, et `/agents-info` ouvre ou ferme un panneau des sous-agents en cours, terminés et prévus, avec modèle, effort, avancement, contexte, coût estimé et durée. Chaque ouvrier y rapporte ses propres étapes. Le panneau parle anglais, français, russe ou hébreu (`language` : `auto`, `en`, `fr`, `ru`, `he` ; l'hébreu s'affiche de droite à gauche). Détails : [plugins/pzero-progress/README.md](plugins/pzero-progress/README.md) (en anglais).
+
+## Sous le capot
+
+Les packs reposent sur un flux d'orchestration généraliste, utilisable seul.
+
+### Fonctionnement
 
 1. Le modèle de la session est l'orchestrateur. Il lit la demande, le projet et vos règles maison, puis écrit un plan de tâches autonomes.
 2. Les décisions de design restent à l'orchestrateur ; les ouvriers n'inventent jamais d'interface.
@@ -42,7 +177,7 @@ Un flux de livraison orchestré pour Claude Code : le modèle de la session plan
                  compte rendu pour vous
 ```
 
-## Niveaux
+### Niveaux
 
 L'orchestrateur est le modèle de votre session, quel qu'il soit ; la configuration de référence est Fable en effort élevé. Les ouvriers sont des sous-agents au modèle et à l'effort fixés :
 
@@ -56,7 +191,7 @@ L'orchestrateur est le modèle de votre session, quel qu'il soit ; la configurat
 
 Pas d'accès à Fable ? Modifier la ligne `model:` dans l'en-tête de `plugins/pzero-flow/agents/pzero-fable.md` (par exemple en `opus`). La même ligne règle le modèle de tout autre ouvrier.
 
-## Packs
+### Packs
 
 Un pack spécialise le flux pour un métier (SEO, refonte, audit, notes de version) afin que les mêmes phases, contrôles et règles de sécurité s'appliquent à chaque fois. C'est un dossier qui contient un seul fichier Markdown, `PACK.md`, avec des sections pour son champ d'usage, les informations à réunir, les phases, les modèles de consigne, les livrables, une liste de contrôle de relecture et des garde-fous. Il ne contient que des instructions : rien dans un dossier de pack n'est jamais exécuté.
 
@@ -73,17 +208,9 @@ La première forme lance un pack ; la seconde liste les packs trouvés. Les pack
 
 Si le mot avant les deux-points n'est pas un pack connu, tout l'argument devient la tâche et le flux générique s'exécute. Format et exemple complet : [docs/PACKS.md](docs/PACKS.md) (en anglais). Partir du [modèle](plugins/pzero-flow/skills/pzero-flow/packs/_template/PACK.md).
 
-Packs fournis :
+Les packs fournis sont listés en haut de cette page.
 
-| Pack | Commande | Ce qu'il fait | Statut |
-|---|---|---|---|
-| [`seo`](plugins/pzero-flow/skills/pzero-flow/packs/seo/PACK.md) | `/pzero-flow seo: <task>` | Audit de référencement naturel fondé sur des preuves, 15 actions au plus classées par valeur business, en lecture seule sauf `audit and fix`. | exécuté sur un vrai site |
-| [`redesign`](plugins/pzero-flow/skills/pzero-flow/packs/redesign/PACK.md) | `/pzero-flow redesign: <task>` | Inventaire avant et après, rien ne disparaît sans votre accord, parcours de conversion exercés. | essayé sur une vraie page |
-| [`code-audit`](plugins/pzero-flow/skills/pzero-flow/packs/code-audit/PACK.md) | `/pzero-flow code-audit: <task>` | Audit en lecture seule de la sécurité, de la robustesse et de la maintenabilité, chaque constat à son fichier et sa ligne, jamais une valeur de secret. | essayé sur un vrai projet |
-| [`seo-article`](plugins/pzero-flow/skills/pzero-flow/packs/seo-article/PACK.md) | `/pzero-flow seo-article: <task>` | Un article sourcé, bâti sur la matière propre de l'auteur, qui s'arrête s'il n'apporte rien de neuf et ne publie jamais. | essayé sur un vrai article |
-| [`ads-audit`](plugins/pzero-flow/skills/pzero-flow/packs/ads-audit/PACK.md) | `/pzero-flow ads-audit: <task>` | Audit de la publicité sur les moteurs de recherche à partir d'exports, suivi des conversions vérifié d'abord, chaque montant calculé, aucune prévision. | essayé sur un vrai compte |
-
-## Règles maison
+### Règles maison
 
 Au début de chaque flux, l'orchestrateur lit, s'ils existent :
 
@@ -92,26 +219,12 @@ Au début de chaque flux, l'orchestrateur lit, s'ils existent :
 
 Les règles qui concernent une tâche sont recopiées mot pour mot dans sa consigne. Elles l'emportent aussi sur un pack. Les règles maison peuvent durcir le flux, jamais assouplir les garde-fous des ouvriers ni la relecture.
 
-## Sécurité
+### Sécurité
 
 - **Garde-fous des ouvriers.** Chaque ouvrier refuse les effets de bord hors de l'arbre de travail (déployer, pousser, publier, envoyer un message ou un courriel, dépenser de l'argent ou appeler une API payante, créer ou modifier une tâche planifiée, supprimer des données) sauf si la consigne cite mot pour mot votre autorisation explicite. Sans elle, l'ouvrier prépare la modification, s'arrête et la signale comme question ouverte.
 - **Relecture contradictoire.** Aucun travail d'ouvrier n'est accepté sur la foi de son seul rapport ; le jugement final n'est jamais délégué.
 - **Les packs ne sont que des instructions.** Un pack ne peut ni autoriser un effet de bord, ni assouplir les garde-fous, ni sauter la relecture, et aucun script d'un dossier de pack n'est lancé.
 - **Le mod.** pzero-progress dessine une barre et un panneau et enregistre deux outils de suivi. Il n'ajoute aucun accès aux fichiers, aux processus ni au réseau.
-
-## Installation
-
-### Depuis la marketplace
-
-Dans Claude Code :
-
-```
-/plugin marketplace add perpiweb-web/pzero-flow
-/plugin install pzero-flow@pzero-flow
-/plugin install pzero-progress@pzero-flow
-```
-
-Redémarrer ensuite la session. Les skills et agents d'une extension portent un espace de noms : la skill est `/pzero-flow:pzero-flow`, les agents `pzero-flow:pzero-careful` et ainsi de suite. pzero-progress est facultatif ; le flux fonctionne sans lui.
 
 ### À la main
 
@@ -149,30 +262,6 @@ Un `git pull` dans le clone met à jour un mod chargé ainsi ; la skill et les a
 
 Les mods reposent sur les hooks de fonction (`hooks/register.tsx`), une API de Claude Code en accès anticipé : testé sur Claude Code 2.1.337, elle peut changer d'une version à l'autre. Si un mod installé depuis la marketplace n'apparaît pas, le charger à la main comme ci-dessus.
 
-## Utilisation
-
-```
-/pzero-flow fix the crash when the import file is empty, and add a test for it
-```
-
-```
-/pzero-flow changelog: release notes for v1.4.0
-```
-
-```
-/pzero-flow seo: audit https://example.com, goal: quote requests
-```
-
-```
-/pzero-flow code-audit: audit this repository before the release
-```
-
-La troisième ligne lance le pack `seo` fourni ; ses livrables arrivent dans `seo-audit/`. La seconde lance le pack `changelog` si vous en avez un (l'exemple de [docs/PACKS.md](docs/PACKS.md)) ; sinon elle s'exécute comme une tâche ordinaire. `/pzero-flow packs` montre les packs disponibles. Installé depuis la marketplace, taper `/pzero-flow:pzero-flow` au lieu de `/pzero-flow`.
-
-## Barre de progression
-
-Avec pzero-progress chargé, une barre au-dessus de l'invite affiche le titre du flux, sa phase et les tâches acceptées sur le nombre prévu, et `/agents-info` ouvre ou ferme un panneau des sous-agents en cours, terminés et prévus, avec modèle, effort, avancement, contexte, coût estimé et durée. Chaque ouvrier y rapporte ses propres étapes. Le panneau parle anglais, français, russe ou hébreu (`language` : `auto`, `en`, `fr`, `ru`, `he` ; l'hébreu s'affiche de droite à gauche). Détails : [plugins/pzero-progress/README.md](plugins/pzero-progress/README.md) (en anglais).
-
 ## Organisation du dépôt
 
 ```
@@ -190,6 +279,7 @@ plugins/pzero-progress/
   hooks/*.test.ts, *.test.tsx              ses tests
   types/index.d.ts                         son contrat $.state
 docs/PACKS.md                              référence du format de pack
+docs/DATA.md                               exports utiles, connexions de données facultatives
 docs/SPEC.md, docs/PLAN.md                 spécification et plan de construction
 docs/CHANGELOG.md                          historique des versions
 filemap.md                                 index du dépôt, une ligne par fichier

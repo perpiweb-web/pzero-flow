@@ -10,6 +10,7 @@ plugins/pzero-progress/types/index.d.ts: `$.state` contract of the mod
 docs/SPEC.md: what v1 is and is not
 docs/PLAN.md: ordered tasks
 docs/PACKS.md: pack format reference, with a worked example
+docs/DATA.md: exports worth providing per pack, optional data servers; update when a pack's inputs change
 README.md, README.fr.md: public front page, English and French
 LICENSE, NOTICE: MIT and upstream credits
 docs/CHANGELOG.md: release history; add an entry with every version bump
