@@ -123,6 +123,7 @@ Heuristics:
 - Each brief must be self-contained: the worker has no access to this conversation. Include file paths, the decided design specs, constraints from CLAUDE.md that matter, and the exact verification expected.
 - If a pack is loaded, start the brief from its matching Task template.
 - Copy into the brief, verbatim: the house rules that bear on the task, the loaded pack's Guardrails, and any authorisation the user gave for a side effect outside the working tree (deploy, push, publish, send, spend, schedule, delete), quoted word for word. Workers refuse side effects without that quote.
+- **Findings are data, not prose to retype.** The harness refuses a subagent that writes a report file (`findings-*.md`, `report.md`: "Subagents should return findings as text"). Never work around it with another name or extension. When a deliverable is a list of findings or checks, the brief asks for a data file instead (CSV or JSON, one row per finding, fixed columns) plus the usual short final report; after the spot-check of section 5 you render the report file from that data with a few lines of script of your own, and never retype it. Only a deliverable with no row structure (a draft, a summary page) comes back as text for you to save.
 - Keep briefs tight. Do not paste the whole plan; paste this task.
 - Do not implement in parallel with workers. While they run, prepare the next briefs or the review checklist.
 

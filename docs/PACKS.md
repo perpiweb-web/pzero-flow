@@ -42,7 +42,7 @@ version: <semver>
 1. `## When to use`: the requests the pack fits, and what it does not cover. A request outside it makes the orchestrator ask before going further.
 2. `## Inputs`: what the orchestrator must know before planning. Asked in one batch, skipping what the request or the project already answers.
 3. `## Phases`: ordered phases, each with its purpose, default tier (Fable, Heavy, Careful, Medium, Light) and deliverable. They replace the generic planning, greenfield scaffold included.
-4. `## Task templates`: brief skeletons the orchestrator fills in for each phase or recurring task. A worker cannot write report files, so a template should have the worker return a report as text for the orchestrator to save, while data files (CSV, JSON) can be written by the worker.
+4. `## Task templates`: brief skeletons the orchestrator fills in for each phase or recurring task. A worker cannot write report files (the harness refuses names such as `findings-*.md` or `report.md`, and a pack must not rename around it). Lists of findings are therefore written by the worker as data files (CSV, JSON) with fixed columns, and the orchestrator renders the report from them by script; only prose with no row structure is returned as text for the orchestrator to save.
 5. `## Deliverables`: files and formats the flow must leave behind. Checked at close.
 6. `## Review checklist`: what the orchestrator verifies before accepting a task, on top of its generic adversarial review.
 7. `## Guardrails`: trade-specific never-do rules, copied verbatim into every worker brief.

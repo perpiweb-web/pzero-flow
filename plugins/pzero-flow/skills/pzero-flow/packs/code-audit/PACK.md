@@ -1,7 +1,7 @@
 ---
 name: code-audit
 description: "Read-only, evidence-based audit of a codebase for security, robustness and maintainability, ending in a ranked action list."
-version: 1.0.0
+version: 1.1.0
 ---
 
 ## When to use
@@ -32,7 +32,7 @@ All deliverables go in the deliverables folder (`code-audit/` by default; every 
 
 Baseline, before phase 1: `git status --porcelain` if the project has its own git repository; otherwise a checksum listing of the project's files, excluding databases, logs and generated output. At close, everything outside the deliverables folder must match it.
 
-Phase 1 runs first; phases 2, 3 and 4 then run in parallel, working from the map; phase 5 waits for all three. Workers may write data files (CSV, JSON) and scratch scripts, but never report files: each returns its report content as text, and the orchestrator saves it after spot-checking it.
+Phase 1 runs first; phases 2, 3 and 4 then run in parallel, working from the map; phase 5 waits for all three. Workers write data files (CSV, JSON) and scratch scripts, never report files. Findings are data: each of phases 2, 3 and 4 writes one `findings-<area>.csv`, and the orchestrator renders the matching `findings-<area>.md` from it with a short script of its own, after the spot-check, without retyping a line. Only the map summary, which has no row structure, comes back as text.
 
 Proof scripts: a worker may write and run small isolated scripts in its scratch folder that reproduce one function's behaviour on made-up inputs (in-memory or temporary data, no project file touched, no network). A finding proved this way cites the script.
 
@@ -59,15 +59,15 @@ Severity: `critical` = exploitable or losing data now on a critical path; `major
    - Input handling on each entry point: injection, path traversal, unsafe deserialisation, missing authentication or authorisation, cross-site issues.
    - Outbound calls built from user input; unsafe defaults and debug switches.
    - Dependency vulnerabilities only if an offline advisory database or audit command already present in the project can run without network access; otherwise "unknown".
-   - Deliverable: content of `code-audit/findings-security.md`, returned as text.
+   - Deliverable: `code-audit/findings-security.csv`, written by the worker.
 3. **Robustness** (Careful)
    - On the critical paths: error handling that swallows failures; network calls without timeout or retry; scheduled jobs without lock or time limit; non-atomic writes and data-loss risks; concurrency on shared state; unbounded loops or memory; money or quota spent without a cap or a kill switch.
-   - Deliverable: content of `code-audit/findings-robustness.md`, returned as text.
+   - Deliverable: `code-audit/findings-robustness.csv`, written by the worker.
 4. **Maintainability and tests** (Medium)
    - What the critical paths have as tests; tests that cannot fail; dead code and duplication, with locations; files and functions far above the project's own norm (state the norm and how it was measured).
    - Documentation that contradicts the code (README, agent instruction files); build and deploy steps that exist nowhere in the repository.
    - Test suite: run only if the user allowed it, with the exact command given; report the command, exit code and summary. Otherwise "not run".
-   - Deliverable: content of `code-audit/findings-maintainability.md`, returned as text.
+   - Deliverable: `code-audit/findings-maintainability.csv`, written by the worker.
 5. **Prioritise** (orchestrator only, never delegated)
    - `actions.md` starts with the audit's limits (what was not covered and why, every "unknown", which baseline was used, every `not verified on the server` item with the one command or check the user can run themselves) and a "Decisions for the user" list, then at most 15 actions ordered by risk to what the user said matters most.
    - The three audits overlap: duplicates are merged into one action citing every finding line; a defect is never counted twice.
@@ -78,11 +78,22 @@ Small projects: under about 1,500 lines of code, the default tiers drop one leve
 
 ## Task templates
 
-Finding line format, used by all three findings files:
+Findings file format, used by all three `findings-<area>.csv`, written with a CSV library (quoted fields, UTF-8), never by hand-joined strings:
 
-`[severity: critical|major|minor] <file:line> | <problem> | evidence: <observed> | method: <command or step> | fix: <concrete change>`
+`id,kind,severity,location,problem,evidence,method,fix`
 
-Every findings file ends with a section `## Checked, nothing found`: one line per check that came back clean, with its method.
+- `kind`: `finding`, `checked` (a check that came back clean: `problem` says what was checked, `severity`, `evidence` and `fix` stay empty) or `note` (one row at most, for what the template asks as a first line).
+- `id`: the area's letter and a number (`S1`, `R1`, `M1`), stable, cited by `actions.md`.
+- `severity`: `critical`, `major` or `minor`; `location`: `file:line`, or commit and path.
+- Rows ordered critical first, then `checked` rows.
+
+The worker's final report stays short: counts per severity, the three findings it re-ran, open questions. It does not repeat the rows.
+
+Rendered line, produced by the orchestrator's script for `findings-<area>.md`:
+
+`<id> [severity: critical|major|minor] <file:line> | <problem> | evidence: <observed> | method: <command or step> | fix: <concrete change>`
+
+then a section `## Checked, nothing found` (one line per `checked` row, with its method), then `## Verification`.
 
 ### Map
 
@@ -95,7 +106,7 @@ Every findings file ends with a section `## Checked, nothing found`: one line pe
 
 > Goal: security findings for <repository path>. Stakes: <what matters most>. Exposure: <exposure>. Critical paths: <list>. Known and intentional, do not report: <list or "none">. Read `code-audit/map.csv` and `code-audit/map.md`.
 > Check: <the phase 2 list>. Advisory check: <offline command present in the project, or "unknown">. Logs: <"count error kinds" or "sizes only">.
-> Output: return the full content of `code-audit/findings-security.md` as text; do not write the file. Finding line format, critical first, then `## Checked, nothing found`. Scratch and proof scripts in `code-audit/_scripts/security/`; a finding proved by a script cites it. Label `not verified on the server` what depends on the deployed state.
+> Output: write `code-audit/findings-security.csv` in the findings file format (ids `S1`, `S2`...), critical first, then the `checked` rows; do not write any `.md` file and do not repeat the rows in your final report. Scratch and proof scripts in `code-audit/_scripts/security/`; a finding proved by a script cites it. Label `not verified on the server` what depends on the deployed state.
 > Secrets: search so that output shows file, line or commit, and kind only (count or mask matches); never print, copy or quote a value.
 > Do not: run the application or the project's own scripts; connect to anything; state a vulnerability as fact without naming entry point, input and path to the sink.
 > Verify: re-run the method of three findings of your choice and confirm the evidence reproduces; state which.
@@ -104,7 +115,7 @@ Every findings file ends with a section `## Checked, nothing found`: one line pe
 
 > Goal: robustness findings for <repository path>. Stakes: <what matters most>. Critical paths: <list>. Known and intentional, do not report: <list or "none">. Read `code-audit/map.csv` and `code-audit/map.md`.
 > Check: <the phase 3 list>. Logs: <"count error kinds" or "sizes only">.
-> Output: return the full content of `code-audit/findings-robustness.md` as text; do not write the file. Finding line format, critical first, then `## Checked, nothing found`. Scratch and proof scripts in `code-audit/_scripts/robustness/`; a finding proved by a script cites it. Label `not verified on the server` what depends on the deployed state.
+> Output: write `code-audit/findings-robustness.csv` in the findings file format (ids `R1`, `R2`...), critical first, then the `checked` rows; do not write any `.md` file and do not repeat the rows in your final report. Scratch and proof scripts in `code-audit/_scripts/robustness/`; a finding proved by a script cites it. Label `not verified on the server` what depends on the deployed state.
 > Do not: run the project's jobs, scripts or application to provoke a failure; report a generic best practice without a location.
 > Verify: re-run the method of three findings of your choice and confirm the evidence reproduces; state which.
 
@@ -112,7 +123,7 @@ Every findings file ends with a section `## Checked, nothing found`: one line pe
 
 > Goal: maintainability and test findings for <repository path>. Critical paths: <list>. Known and intentional, do not report: <list or "none">. Read `code-audit/map.csv` and `code-audit/map.md`.
 > Check: <the phase 4 list>. Test command allowed: <exact command, or "none: do not run tests">.
-> Output: return the full content of `code-audit/findings-maintainability.md` as text; do not write the file. First line: test command and result, or "not run". Finding line format, then `## Checked, nothing found`. Scratch scripts in `code-audit/_scripts/maintainability/`.
+> Output: write `code-audit/findings-maintainability.csv` in the findings file format (ids `M1`, `M2`...), then the `checked` rows; one `note` row first: test command and result, or "not run". Do not write any `.md` file and do not repeat the rows in your final report. Scratch scripts in `code-audit/_scripts/maintainability/`.
 > Do not: run any command other than the allowed test command and read-only inspection; install anything; compare the project with other projects.
 > Verify: re-run the method of three findings of your choice and confirm the evidence reproduces; after the test run, report the baseline command again so files it created are visible.
 
@@ -122,7 +133,8 @@ All in the deliverables folder (`code-audit/` by default):
 
 - `code-audit/map.csv`: one row per mapped path (path, kind, note), hidden files included.
 - `code-audit/map.md`: one-page summary of the map, saved by the orchestrator.
-- `code-audit/findings-security.md`, `code-audit/findings-robustness.md`, `code-audit/findings-maintainability.md`: saved by the orchestrator, one finding per line in the finding line format, ending with `## Checked, nothing found` and `## Verification`.
+- `code-audit/findings-security.csv`, `code-audit/findings-robustness.csv`, `code-audit/findings-maintainability.csv`: written by the workers, one row per finding or clean check.
+- `code-audit/findings-security.md`, `code-audit/findings-robustness.md`, `code-audit/findings-maintainability.md`: rendered by the orchestrator's script from the CSV files, one finding per line, ending with `## Checked, nothing found` and `## Verification`.
 - `code-audit/actions.md`: limits (baseline used, `not verified on the server` items with the user's own check), decisions for the user, then at most 15 ranked actions with what, where, evidence references, effort, risk, verification, decision.
 - `code-audit/_scripts/<phase>/`: the scratch and proof scripts used, kept so methods can be re-run.
 
@@ -131,7 +143,8 @@ All in the deliverables folder (`code-audit/` by default):
 - The deliverables folder cannot be deployed, served or committed by default (deploy scripts and ignore rules read), or the user was told which exclusion to add.
 - Before the map goes to phases 2 to 4, every "served" or "denied" statement in it is checked against the access rules themselves, by testing their patterns on the file names.
 - Spot-check at least 5 findings per findings file (all of them if fewer) by opening the file at the line and re-running the method: the evidence must reproduce.
-- Save each findings file only after its spot-check, with a `## Verification` section at its end saying what the worker and the orchestrator re-ran.
+- Render each findings `.md` from its CSV only after the spot-check, by script (kept in `code-audit/_scripts/render/`), never retyped; a row the spot-check corrects is corrected in the CSV first. The `## Verification` section at its end says what the worker and the orchestrator re-ran.
+- The CSV parses with a CSV library, has the eight columns, and every `finding` row has a location, evidence and method.
 - Every finding has file:line, evidence and method; none is a generic best-practice remark without a location; none repeats a known and intentional item.
 - No secret value appears in any deliverable, report or scratch output: location and kind only.
 - A claimed vulnerability names the entry point, the input and the path to the sink; anything not traced end to end is labelled `suspected:`.

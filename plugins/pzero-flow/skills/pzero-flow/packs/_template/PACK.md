@@ -28,20 +28,20 @@ Example:
 Ordered phases, each with its purpose, default tier (Fable, Heavy, Careful, Medium, Light), and deliverable. They replace the generic planning.
 
 Example:
-1. **Survey** (Heavy): read <target> and list <findings>. Deliverable: content of `<path>/findings.md`, returned as text and saved by the orchestrator.
+1. **Survey** (Heavy): read <target> and list <findings>. Deliverable: `<path>/findings.csv`, written by the worker; the orchestrator renders `<path>/findings.md` from it by script.
 2. **Apply** (Careful): change <files> according to the accepted findings. Deliverable: the changed files.
 3. **Check** (Light): run <command> and report the result. Deliverable: the result in the final report.
 
 ## Task templates
 
-Brief skeletons the orchestrator fills in, one per phase or recurring task. Placeholders in angle brackets. A worker cannot write report files, so a template should have the worker return a report as text for the orchestrator to save; data files (CSV, JSON) can be written by the worker.
+Brief skeletons the orchestrator fills in, one per phase or recurring task. Placeholders in angle brackets. A worker cannot write report files (the harness refuses `findings-*.md` and `report.md`; never rename around it). Findings are data: the worker writes them as a CSV or JSON file with fixed columns, and the orchestrator renders the report from it with a short script, without retyping it. Only a deliverable with no row structure (a draft, a one-page summary) is returned as text for the orchestrator to save.
 
 Example:
 
 ### Survey
 
 > Goal: list <findings> for <target>. Read <sources>. Do not change any file.
-> Return the full content of `<path>/findings.md` as text, one line per finding: location, problem, suggested fix. Do not write the file.
+> Write `<path>/findings.csv` with a CSV library, header `id,location,problem,fix`, one row per finding. Do not write any `.md` file and do not repeat the rows in your final report.
 > Verify: every finding names a location that exists.
 
 ## Deliverables

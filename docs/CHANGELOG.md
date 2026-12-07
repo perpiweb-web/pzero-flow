@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.6
+
+Findings as data, in the engine.
+
+- The harness refuses a subagent that writes a report file by name (`findings-*.md`, `report.md`), not by extension. The flow no longer has the orchestrator retype such reports, and never renames around the refusal: a list of findings is written by the worker as a CSV or JSON file with fixed columns, and the orchestrator renders the report from it with a short script after its spot-check.
+- code-audit pack 1.1.0 is the first converted: `findings-<area>.csv` (`id,kind,severity,location,problem,evidence,method,fix`), stable finding ids, rendered `findings-<area>.md`. Run on one real phase (security): a 16.8 kB report produced without retyping a line.
+- Pack template and `docs/PACKS.md` updated. The four other bundled packs still return their reports as text.
+
 ## 2.2.5
 
 redesign pack 1.0.0, after its first run on a real landing page. All five bundled packs have now been run on real cases.
