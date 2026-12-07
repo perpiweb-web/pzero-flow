@@ -1,7 +1,7 @@
 ---
 name: ads-audit
 description: "Read-only audit of a paid search account from exported reports, ending in a ranked action list whose amounts are computed from the exports."
-version: 1.0.1
+version: 1.1.0
 ---
 
 ## When to use
@@ -31,7 +31,7 @@ Ask in one batch; skip what the request or the project already answers.
 
 All deliverables go in `ads-audit/` at the project root; scratch scripts go in `ads-audit/_scripts/<phase>/`. Order: phase 1, then phase 2 alone, then phases 3 and 4 in parallel, then phase 5.
 
-Workers cannot write report files: each returns the complete content of its `.md` deliverable as text in its final report, and the orchestrator saves it after spot-checking. Workers may write data files (CSV, JSON) and scratch scripts.
+Workers write data files (CSV, JSON) and scratch scripts, never report files. Findings are data: each of phases 2, 3 and 4 writes one `ads-audit/findings-<area>.csv`, and the orchestrator renders the matching `findings-<area>.md` from it with a short script of its own, after its recompute, without retyping a line. Only `intake.md`, which has no row structure, comes back as text.
 
 Every figure, in every phase, carries its file, its filter, its period and its currency. Phases 2 to 5 read only the normalised files in `ads-audit/data/`, never the raw exports. Nothing about how an advertising platform behaves is asserted from memory as a fact about this account.
 
@@ -55,18 +55,18 @@ Judgement threshold: a search term, ad or segment is judged only when it has at 
      - an earlier period obtained as the difference between two exports of different lengths is allowed, and said so.
    - Verdict, on the first line: `trusted`, `unreliable` or `unknown`, with the reason. Unless it is `trusted`, every cost per conversion and conversion rate downstream is labelled unreliable.
    - The findings end with the exact exports that would settle what cannot be decided: the list of conversion actions with their settings, a report segmented by conversion action and day, the change history around the regime dates.
-   - Deliverable: content of `ads-audit/findings-tracking.md`, returned as text.
+   - Deliverable: `ads-audit/findings-tracking.csv`, written by the worker.
 3. **Waste** (Careful)
    - Purpose: search terms that spent with no conversion, grouped by theme, with spend and clicks per theme; irrelevant terms and the negatives that would stop them, with match type; spend by device, location, hour or placement where exported; brand and non-brand terms mixed in one campaign.
    - Every proposed negative is tested against the brand terms and against every term that converted in the period, using the match type's containment rule: if it would block one, drop it.
    - Without a search terms report: `negatives.csv` holds its header only and the findings say why; keyword relevance is then stated as questions for the user, grouped by theme with spend per theme, never as waste.
    - Automated campaigns with no keyword level: state the share of spend that cannot be analysed and the exports that would open it; this share goes in the limits of `actions.md`.
-   - Deliverable: `ads-audit/negatives.csv` (written by the worker) with header `term,proposed_negative,match_type,spend,clicks,conversions,reason`; content of `ads-audit/findings-waste.md`, returned as text.
+   - Deliverable: `ads-audit/negatives.csv` (written by the worker) with header `term,proposed_negative,match_type,spend,clicks,conversions,reason`; `ads-audit/findings-waste.csv`, written by the worker.
 4. **Structure and ads** (Medium)
    - Purpose: campaigns limited by budget while others spend without converting; each campaign's bid strategy shown next to its conversions in the period (a mismatch is stated with that figure, never with a platform rule from memory); ad groups holding unrelated keywords; match type mix; ads and assets present per ad group; ad promise against landing page content where the page is readable.
    - Spend per day by period: a change of spend regime and its date. The exported budget is the current one, not the history: no spending pace is judged against it without the budget change history.
    - Landing pages: only URLs found in the exports, at most 10, one request every 3 seconds, only if the user allowed it; otherwise the working tree, or "unknown".
-   - Deliverable: content of `ads-audit/findings-structure.md`, returned as text.
+   - Deliverable: `ads-audit/findings-structure.csv`, written by the worker.
 5. **Prioritise** (orchestrator only, never delegated)
    - Purpose: merge the findings into `ads-audit/actions.md`. It starts with the data limits and the tracking verdict, then a "Decisions for the user" list (facts only the user can confirm, choices that are theirs), then at most 15 actions ordered by money at stake for the stated goal.
    - Each action: what to do, where (campaign, ad group, term), evidence references (finding lines), spend concerned over the period (computed from `ads-audit/data/`, with period and currency), effort (S, M, L), risk, how the result will be verified and after how long, and the decision it depends on, if any.
@@ -76,13 +76,24 @@ Judgement threshold: a search term, ad or segment is judged only when it has at 
 
 ## Task templates
 
-Finding line format, used by all findings files:
+Findings file format, used by all three `findings-<area>.csv`, written with a CSV library (quoted fields, UTF-8), never by hand-joined strings:
 
-`[severity: critical|major|minor] <campaign / ad group / term, or file:row filter> | <problem> | evidence: <figures with period and currency> | method: <script and filter> | fix: <concrete change>`
+`id,kind,severity,location,problem,evidence,method,fix`
+
+- `kind`: `finding`; `checked` (a check that came back clean: `problem` says what was checked, `severity`, `evidence` and `fix` stay empty); `note` (what the template asks as a first line: `problem` holds the text, other fields empty); `needed` (tracking only: an export that would settle what cannot be decided, described in `problem`).
+- `id`: the area's letter and a number (`T1` tracking, `W1` waste, `S1` structure), stable, cited by `actions.md`.
+- `severity`: `critical`, `major` or `minor`; `location`: campaign / ad group / term, or `file:row filter`.
+- Rows ordered: `note` rows, then findings critical first, then `checked` rows, then `needed` rows.
+
+The worker's final report stays short: counts per severity, what it re-ran, open questions. It does not repeat the rows. A caveat that applies to every amount (an assumed currency, a period) is written once, in the `note` row, never after each figure.
+
+Rendered line, produced by the orchestrator's script for `findings-<area>.md`:
+
+`<id> [severity: critical|major|minor] <campaign / ad group / term, or file:row filter> | <problem> | evidence: <figures with period and currency> | method: <script and filter> | fix: <concrete change>`
 
 Severity: `critical` = a tracking defect that makes bidding optimise on something that is not the goal, or spend proved to buy nothing; `major` = a real defect with money attached, or an unknown that hides a large share of spend; `minor` = the rest. A question of relevance (geography, intent, a neighbouring product) is never `critical`: it is stated as a question and goes to "Decisions for the user".
 
-Every findings file ends with a section `## Checked, nothing found`: one line per check that came back clean, with its method.
+The rendered file opens with the `note` rows and ends with `## Checked, nothing found` (one line per `checked` row, with its method), `## Exports needed` when there are `needed` rows, then `## Verification`.
 
 ### Intake
 
@@ -95,7 +106,7 @@ Every findings file ends with a section `## Checked, nothing found`: one line pe
 
 > Goal: decide whether conversion tracking can be trusted. Business goal: <conversion, actions that count, value>. Recent changes: <list with dates, or "none">. Known and intentional, do not report: <list or "none">.
 > Inputs: `ads-audit/intake.md`, `ads-audit/data/*.csv`.
-> Output: return the full content of `ads-audit/findings-tracking.md` as text; do not write the file. First line: verdict `trusted`, `unreliable` or `unknown`, with the reason. Finding line format, then `## Checked, nothing found`. Scratch scripts in `ads-audit/_scripts/tracking/`.
+> Output: write `ads-audit/findings-tracking.csv` in the findings file format (ids `T1`, `T2`...). One `note` row first: verdict `trusted`, `unreliable` or `unknown`, with the reason. Then the findings, the `checked` rows, and one `needed` row per export that would settle an open point. Do not write any `.md` file and do not repeat the rows in your final report. Scratch scripts in `ads-audit/_scripts/tracking/`.
 > Do not: assume how the platform counts conversions without evidence in the files; estimate a missing count.
 > Verify: recompute three figures from the normalised CSV and show the filter used.
 
@@ -103,7 +114,7 @@ Every findings file ends with a section `## Checked, nothing found`: one line pe
 
 > Goal: find spend that produced nothing for the goal. Tracking verdict: <verdict and reason>. Threshold: <clicks, or clicks or spend>. Brand terms: <list>. Competitor names: <wanted / not wanted>. Known and intentional, do not report: <list or "none">.
 > Inputs: `ads-audit/data/*.csv`.
-> Output: `ads-audit/negatives.csv` (header `term,proposed_negative,match_type,spend,clicks,conversions,reason`). Return the full content of `ads-audit/findings-waste.md` as text; do not write the file. First line: threshold used and tracking verdict. Finding line format, then `## Checked, nothing found`. Scripts in `ads-audit/_scripts/waste/`.
+> Output: `ads-audit/negatives.csv` (header `term,proposed_negative,match_type,spend,clicks,conversions,reason`). Write `ads-audit/findings-waste.csv` in the findings file format (ids `W1`, `W2`...). One `note` row first: threshold used and tracking verdict. Then the findings, then the `checked` rows. Do not write any `.md` file and do not repeat the rows in your final report. Scripts in `ads-audit/_scripts/waste/`.
 > Do not: judge anything under the threshold; propose a negative that blocks a brand term or a term that converted in the period; forecast savings.
 > Verify: recompute three figures from the normalised CSV and show the filter used; show the test of every proposed negative against brand and converting terms.
 
@@ -111,7 +122,7 @@ Every findings file ends with a section `## Checked, nothing found`: one line pe
 
 > Goal: structural and ad findings. Tracking verdict: <verdict>. Threshold: <as above>. Business goal: <conversion>. Landing pages: <fetch allowed / working tree path / skip>. Known and intentional, do not report: <list or "none">.
 > Inputs: `ads-audit/data/*.csv`.
-> Output: return the full content of `ads-audit/findings-structure.md` as text; do not write the file. Finding line format, then `## Checked, nothing found`. Scratch scripts in `ads-audit/_scripts/structure/`.
+> Output: write `ads-audit/findings-structure.csv` in the findings file format (ids `S1`, `S2`...). One `note` row first: threshold used, tracking verdict, periods and currency. Then the findings, then the `checked` rows. Do not write any `.md` file and do not repeat the rows in your final report. Scratch scripts in `ads-audit/_scripts/structure/`.
 > Do not: fetch a URL not found in the exports; exceed 10 page fetches; state a platform rule from memory as a fact about this account.
 > Verify: recompute three figures from the normalised CSV and show the filter used; for each ad versus page finding, quote both texts.
 
@@ -119,15 +130,17 @@ Every findings file ends with a section `## Checked, nothing found`: one line pe
 
 - `ads-audit/data/*.csv`: normalised exports, one header row, no totals rows; script in `ads-audit/_scripts/intake/`.
 - `ads-audit/intake.md`: coverage, gaps, checks that will be "unknown".
-- `ads-audit/findings-tracking.md`, `ads-audit/findings-waste.md`, `ads-audit/findings-structure.md`: saved by the orchestrator, one finding per line in the finding line format, ending with `## Checked, nothing found` and `## Verification`.
+- `ads-audit/findings-tracking.csv`, `ads-audit/findings-waste.csv`, `ads-audit/findings-structure.csv`: written by the workers.
+- `ads-audit/findings-tracking.md`, `ads-audit/findings-waste.md`, `ads-audit/findings-structure.md`: rendered by the orchestrator's script from the CSV files, one finding per line, ending with `## Checked, nothing found` and `## Verification`.
 - `ads-audit/negatives.csv`: columns `term,proposed_negative,match_type,spend,clicks,conversions,reason`.
 - `ads-audit/actions.md`: data limits, tracking verdict, decisions for the user, then at most 15 actions ranked by money at stake.
 
 ## Review checklist
 
 - Recompute at least 5 figures per findings file (all of them if fewer) from `ads-audit/data/*.csv` with the stated filter, using the orchestrator's own independent script or command, not by re-running the worker's script: they must match.
-- Save each findings file only after its recompute, with a `## Verification` section at its end saying what the worker and the orchestrator recomputed.
-- A relevance question rated `critical` by a worker is downgraded when the file is saved, with a note.
+- Render each findings `.md` from its CSV only after its recompute, by script (kept in `ads-audit/_scripts/render/`), never retyped; a row the recompute corrects is corrected in the CSV first. The `## Verification` section at its end says what the worker and the orchestrator recomputed.
+- Each CSV parses with a CSV library, has the eight columns, and every `finding` row has a location, evidence and method.
+- A relevance question rated `critical` by a worker is downgraded in the CSV before rendering, with a note in `## Verification`.
 - `intake.md` covers every file the user named; a file that could not be read is listed, with the reason.
 - Totals in `intake.md` match the sum of the normalised rows; no totals row was counted twice.
 - Every amount states its period and currency; none is a projection.

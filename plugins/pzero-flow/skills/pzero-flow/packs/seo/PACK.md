@@ -1,7 +1,7 @@
 ---
 name: seo
 description: Evidence-based organic search audit of an existing website, ranked by business value, with optional fixes in the working tree.
-version: 1.1.0
+version: 1.2.0
 ---
 
 ## When to use
@@ -31,7 +31,7 @@ Ask in one batch; skip what the request or the project already answers.
 
 All deliverables go in `seo-audit/`; scratch scripts go in `seo-audit/_scripts/<phase>/`. Phase 1 runs first; phases 2, 3 and 4 then run in parallel, working from the phase 1 files; phase 5 waits for all three. In `audit` mode the flow ends after phase 5. In `audit and fix` mode, show `actions.md` to the user, let them pick actions, then run phases 6 and 7 for the picked actions only.
 
-Phase 1 workers write the two CSV files and their scripts. Phases 2, 3 and 4 workers cannot write report files: each returns the complete findings file content as text in its final report, and the orchestrator saves it to `seo-audit/findings-*.md` after spot-checking it.
+Phase 1 workers write the two CSV files and their scripts. Workers never write report files. Findings are data: each of phases 2, 3 and 4 writes one `seo-audit/findings-<area>.csv`, and the orchestrator renders the matching `findings-<area>.md` from it with a short script of its own, after the spot-check, without retyping a line.
 
 Re-fetch budget, phases 2 to 4: at most 30 re-fetches per worker, at least 3 seconds apart, only URLs already in the inventory, `links.csv`, robots.txt or the sitemaps. Never request a guessed path.
 
@@ -49,7 +49,7 @@ Every finding, in every phase, carries a location (URL or file:line), the observ
    - Structured data presence on priority pages; validity is syntax only (the JSON parses) unless a validator is available in the session.
    - HTTPS and mixed content; mobile viewport; image weight and missing dimensions or alt on priority pages.
    - Performance: measured only if a measuring tool is actually available in the session; otherwise "unknown".
-   - Deliverable: content of `seo-audit/findings-technical.md`, returned as text.
+   - Deliverable: `seo-audit/findings-technical.csv`, written by the worker.
 3. **Content and intent audit** (Heavy)
    - Purpose: priority pages first, then the rest by sampling.
    - Per page: the query intent it serves, and whether title, h1 and content match it.
@@ -58,13 +58,13 @@ Every finding, in every phase, carries a location (URL or file:line), the observ
    - Claims a visitor cannot verify (ratings, certifications, career, figures): flag them, never rewrite them as true or false.
    - Sections that announce content that is missing (a list, steps, results).
    - With provided data: first line states what it covers and its limits (period, row caps, sort order, whether it has query-by-page pairs); anything outside it is unknown. Queries at positions 4 to 20 with impressions, pages losing clicks. Without data, say so and do not guess rankings.
-   - Deliverable: content of `seo-audit/findings-content.md`, returned as text.
+   - Deliverable: `seo-audit/findings-content.csv`, written by the worker.
 4. **Internal linking** (Careful)
    - Purpose: from `links.csv` (zone `main`) and the inventory, find orphan pages, priority pages with few in-content inlinks or deep in the click path, anchor text that says nothing, links to redirected or dead URLs.
    - When the site's source is in the working tree, the template/content separation may be refined from the templates; state the method and its limits.
    - Counts are within the crawled set; say so when the cap was reached.
-   - May add, after the findings, a `## Proposed links` section: at most 25 rows `source file:line or sentence | target | anchor | note`, most useful for the business goal first.
-   - Deliverable: content of `seo-audit/findings-linking.md`, returned as text.
+   - May also write `seo-audit/proposed-links.csv`, header `id,source,target,anchor,note`: at most 25 rows (`P1`, `P2`...), source as file:line or sentence, most useful for the business goal first.
+   - Deliverable: `seo-audit/findings-linking.csv`, written by the worker, and `seo-audit/proposed-links.csv` if any link is proposed.
 5. **Prioritise** (orchestrator only, never delegated)
    - Purpose: merge the findings into at most 15 actions, ordered by expected effect on the business goal the user stated, not by traffic.
    - `actions.md` starts with the data limits and a "Decisions for the user" list (facts only the user can confirm, choices that are theirs), then the ranked actions.
@@ -81,11 +81,22 @@ Every finding, in every phase, carries a location (URL or file:line), the observ
 
 ## Task templates
 
-Finding line format, used by all three findings files:
+Findings file format, used by all three `findings-<area>.csv`, written with a CSV library (quoted fields, UTF-8), never by hand-joined strings:
 
-`[severity: critical|major|minor] <URL or file:line> | <problem> | evidence: <observed> | method: <command or step> | fix: <concrete change>`
+`id,kind,severity,location,problem,evidence,method,fix`
 
-Every findings file ends with a section `## Checked, nothing found`: one line per check that came back clean, with its method.
+- `kind`: `finding`; `checked` (a check that came back clean: `problem` says what was checked, `severity`, `evidence` and `fix` stay empty); `note` (what the template asks as a first line: `problem` holds the text, other fields empty).
+- `id`: the area's letter and a number (`T1` technical, `C1` content, `L1` linking), stable, cited by `actions.md`.
+- `severity`: `critical`, `major` or `minor`; `location`: URL or `file:line`.
+- Rows ordered: `note` rows, then findings critical first, then `checked` rows.
+
+The worker's final report stays short: counts per severity, what it re-ran, open questions. It does not repeat the rows.
+
+Rendered line, produced by the orchestrator's script for `findings-<area>.md`:
+
+`<id> [severity: critical|major|minor] <URL or file:line> | <problem> | evidence: <observed> | method: <command or step> | fix: <concrete change>`
+
+then, for linking, `## Proposed links` rendered from `proposed-links.csv`, then `## Checked, nothing found` (one line per `checked` row, with its method), then `## Verification`.
 
 ### Inventory
 
@@ -99,7 +110,7 @@ Every findings file ends with a section `## Checked, nothing found`: one line pe
 
 > Goal: technical findings for <site URL>. Priority pages: <list>. Known and intentional, do not report: <list or "none">. Read `seo-audit/inventory.csv` and `seo-audit/links.csv`; re-fetch only what they cannot answer, within the re-fetch budget.
 > Check: <the phase 2 list>. Performance: <tool available in this session, or "unknown">.
-> Output: return the full content of `seo-audit/findings-technical.md` as text; do not write the file. One finding per line in the finding line format, critical first, then `## Checked, nothing found`. Scratch scripts in `seo-audit/_scripts/technical/`.
+> Output: write `seo-audit/findings-technical.csv` in the findings file format (ids `T1`, `T2`...), critical first, then the `checked` rows; do not write any `.md` file and do not repeat the rows in your final report. Scratch scripts in `seo-audit/_scripts/technical/`.
 > Do not: assert how a search engine treats something without evidence from this site; estimate any number; request a guessed path; change any site file.
 > Verify: re-run the method of three findings of your choice and confirm the evidence reproduces; state which.
 
@@ -107,14 +118,14 @@ Every findings file ends with a section `## Checked, nothing found`: one line pe
 
 > Goal: content and intent findings for <site URL>. Business goal: <conversion>. Priority pages: <list>. Market: <country, languages>. Known and intentional, do not report: <list or "none">.
 > Inputs: `seo-audit/inventory.csv`, <data paths, or "none provided">. Sampling for non-priority pages: <rule, e.g. one in N per section>.
-> Output: return the full content of `seo-audit/findings-content.md` as text; do not write the file. First line: what the data covers and its limits (or "no data provided"), and the sampling used. Finding line format, then `## Checked, nothing found`. Scratch scripts in `seo-audit/_scripts/content/`.
+> Output: write `seo-audit/findings-content.csv` in the findings file format (ids `C1`, `C2`...). One `note` row first: what the data covers and its limits (or "no data provided"), and the sampling used. Then the findings, then the `checked` rows; do not write any `.md` file and do not repeat the rows in your final report. Scratch scripts in `seo-audit/_scripts/content/`.
 > Do not: guess rankings, volumes or competitor facts; treat anything outside the data as known; rewrite an unverifiable claim as true or false; propose keyword stuffing, doorway pages or invented experience; send any provided data to a third party.
 > Verify: every quoted excerpt is present on the live page or in the source file named; every query or position comes from the provided file, with its row.
 
 ### Internal linking
 
 > Goal: internal linking findings for <site URL>. Priority pages: <list>. Known and intentional, do not report: <list or "none">. Read `seo-audit/inventory.csv` and `seo-audit/links.csv`; work on zone `main`.
-> Output: return the full content of `seo-audit/findings-linking.md` as text; do not write the file. Finding line format, then optional `## Proposed links` (at most 25 rows), then `## Checked, nothing found`. Scratch scripts in `seo-audit/_scripts/linking/`.
+> Output: write `seo-audit/findings-linking.csv` in the findings file format (ids `L1`, `L2`...), then the `checked` rows; optionally `seo-audit/proposed-links.csv` (header `id,source,target,anchor,note`, at most 25 rows). Do not write any `.md` file and do not repeat the rows in your final report. Scratch scripts in `seo-audit/_scripts/linking/`.
 > Do not: count template links as in-content links; request a guessed path; change any site file.
 > Verify: recount the inlinks of three priority pages from `links.csv`; state the zone method and its limits.
 
@@ -131,14 +142,17 @@ Every findings file ends with a section `## Checked, nothing found`: one line pe
 
 - `seo-audit/inventory.csv`: one row per crawled URL, columns as in the Inventory template.
 - `seo-audit/links.csv`: one row per internal link (source, target, anchor, target status, zone).
-- `seo-audit/findings-technical.md`, `seo-audit/findings-content.md`, `seo-audit/findings-linking.md`: saved by the orchestrator, one finding per line in the finding line format, ending with `## Checked, nothing found` and `## Verification`.
+- `seo-audit/findings-technical.csv`, `seo-audit/findings-content.csv`, `seo-audit/findings-linking.csv`, and `seo-audit/proposed-links.csv` if links were proposed: written by the workers.
+- `seo-audit/findings-technical.md`, `seo-audit/findings-content.md`, `seo-audit/findings-linking.md`: rendered by the orchestrator's script from the CSV files, one finding per line, ending with `## Checked, nothing found` and `## Verification`.
 - `seo-audit/actions.md`: data limits, decisions for the user, then at most 15 ranked actions, each with what, where, evidence references, effort, risk, verification.
 - `audit and fix` mode only: the changed files, and `seo-audit/changes.md` with one entry per applied action plus the phase 7 results.
 
 ## Review checklist
 
 - Spot-check at least 5 findings per findings file (all of them if fewer) by re-running their method: the evidence must reproduce.
-- Save each findings file only after its spot-check, with a `## Verification` section at its end saying what the worker and the orchestrator re-ran.
+- Render each findings `.md` from its CSV only after the spot-check, by script (kept in `seo-audit/_scripts/render/`), never retyped; a row the spot-check corrects is corrected in the CSV first. The `## Verification` section at its end says what the worker and the orchestrator re-ran.
+- Each CSV parses with a CSV library, has its exact header, and every `finding` row has a location, evidence and method.
+- Before briefing phases 2 to 4, read the header rows of `inventory.csv` and `links.csv`: a brief never names a column the file does not have (an inventory made by an older pack version has no `zone`).
 - Every finding has a location, evidence and a method; none rests on a general claim about search engines; none repeats a known and intentional item.
 - The inventory row count is consistent with the cap and the sitemap; statuses are real responses, not assumptions; what the cap left out is listed.
 - No number is invented: volumes, rankings, traffic and speed scores come from a provided file or a tool that was run, or are marked unknown.

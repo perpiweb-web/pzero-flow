@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.7
+
+Findings as data in the two other audit packs, each run on one real phase.
+
+- seo pack 1.2.0: `findings-<area>.csv` for phases 2 to 4 (ids `T`, `C`, `L`), proposed links in their own `proposed-links.csv`, reports rendered by the orchestrator's script. Run on internal linking: 11 findings and 7 proposed links, a 21.6 kB report produced without retyping. The orchestrator reads the input files' headers before naming a column in a brief.
+- ads-audit pack 1.1.0: `findings-<area>.csv` for phases 2 to 4 (ids `T`, `W`, `S`), `note` rows for the verdict and threshold, `needed` rows for the exports that would settle an open point. Run on structure: 11 findings, a 16.2 kB report, eight figures recomputed by an independent script. A caveat common to every amount is written once, in the note.
+- `intake.md`, `map.md` and the two prose packs (redesign, seo-article) still come back as text.
+
 ## 2.2.6
 
 Findings as data, in the engine.
