@@ -28,20 +28,20 @@ Example:
 Ordered phases, each with its purpose, default tier (Fable, Heavy, Careful, Medium, Light), and deliverable. They replace the generic planning.
 
 Example:
-1. **Survey** (Heavy): read <target> and list <findings>. Deliverable: `<path>/findings.md`.
+1. **Survey** (Heavy): read <target> and list <findings>. Deliverable: content of `<path>/findings.md`, returned as text and saved by the orchestrator.
 2. **Apply** (Careful): change <files> according to the accepted findings. Deliverable: the changed files.
 3. **Check** (Light): run <command> and report the result. Deliverable: the result in the final report.
 
 ## Task templates
 
-Brief skeletons the orchestrator fills in, one per phase or recurring task. Placeholders in angle brackets.
+Brief skeletons the orchestrator fills in, one per phase or recurring task. Placeholders in angle brackets. A worker cannot write report files, so a template should have the worker return a report as text for the orchestrator to save; data files (CSV, JSON) can be written by the worker.
 
 Example:
 
 ### Survey
 
 > Goal: list <findings> for <target>. Read <sources>. Do not change any file.
-> Write `<path>/findings.md`, one line per finding: location, problem, suggested fix.
+> Return the full content of `<path>/findings.md` as text, one line per finding: location, problem, suggested fix. Do not write the file.
 > Verify: every finding names a location that exists.
 
 ## Deliverables
@@ -49,7 +49,7 @@ Example:
 Files and formats the flow must leave behind. Checked at close.
 
 Example:
-- `<path>/findings.md`: one line per finding.
+- `<path>/findings.md`: one line per finding, saved by the orchestrator.
 - `<path>/report.md`: what changed, what was verified, what was left out.
 
 ## Review checklist
