@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.2.2
+
+ads-audit pack 1.0.0, after its first run on a real account:
+
+- New "Web analytics export" input; exports may also come from a reporting tool or a JSON API dump.
+- Intake reports the limits of the data source (row caps, mixed positive and negative keywords, bucketed values, unsplit tables) and never copies token or key fields.
+- Conversion tracking gets explicit methods: conversions per click by period, daily correlation with analytics events, decomposition of conversion value, platform value against analytics revenue; findings end with the exports that would settle the rest.
+- Severity defined once; a relevance question is never `critical` and goes to "Decisions for the user".
+- Waste without a search terms report becomes questions grouped by theme; automated campaigns state the share of spend that cannot be analysed.
+- Structure checks spend regimes by period and never judges a pace against the current budget without its change history.
+- No customer identifier, name or transaction id in findings; the orchestrator recomputes with its own independent script.
+
 ## 2.2.1
 
 code-audit pack 1.0.0, after its first run on a real project:

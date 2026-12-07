@@ -26,7 +26,7 @@ Restart the session afterwards. To install by hand instead, see the [repository 
 
   The orchestrator is the session model (reference setup: Fable, high effort). `pzero-fable` runs on the Fable model; without access to it, change `model:` in [agents/pzero-fable.md](agents/pzero-fable.md) (say, to `opus`).
 
-- **Pack template** ([skills/pzero-flow/packs/_template/PACK.md](skills/pzero-flow/packs/_template/PACK.md)). This release bundles five packs: [`seo`](skills/pzero-flow/packs/seo/PACK.md), [`redesign`](skills/pzero-flow/packs/redesign/PACK.md), [`code-audit`](skills/pzero-flow/packs/code-audit/PACK.md), [`seo-article`](skills/pzero-flow/packs/seo-article/PACK.md) and [`ads-audit`](skills/pzero-flow/packs/ads-audit/PACK.md); `seo` and `code-audit` have been run on a real case, the three others (`redesign`, `seo-article`, `ads-audit`) are experimental.
+- **Pack template** ([skills/pzero-flow/packs/_template/PACK.md](skills/pzero-flow/packs/_template/PACK.md)). This release bundles five packs: [`seo`](skills/pzero-flow/packs/seo/PACK.md), [`redesign`](skills/pzero-flow/packs/redesign/PACK.md), [`code-audit`](skills/pzero-flow/packs/code-audit/PACK.md), [`seo-article`](skills/pzero-flow/packs/seo-article/PACK.md) and [`ads-audit`](skills/pzero-flow/packs/ads-audit/PACK.md); `seo`, `code-audit` and `ads-audit` have been run on a real case, the two others (`redesign`, `seo-article`) are experimental.
 
 ## Packs and house rules
 

@@ -1,7 +1,7 @@
 ---
 name: ads-audit
-description: "Read-only audit of a paid search account from exported reports, ending in a ranked action list whose amounts are computed from the exports. Experimental: not yet run on a real case."
-version: 0.9.0
+description: "Read-only audit of a paid search account from exported reports, ending in a ranked action list whose amounts are computed from the exports."
+version: 1.0.0
 ---
 
 ## When to use
@@ -18,13 +18,14 @@ Field names and severities stay in English; findings text and `actions.md` are w
 
 Ask in one batch; skip what the request or the project already answers.
 
-1. **Exports**: paths, and for each what it is. The search terms report and the conversion actions list are the two most useful.
-2. **Period and currency**: as the user understands them; phase 1 checks them against the files.
-3. **Business goal**: what a conversion is, which conversion actions count as the real goal, what one is worth if known, target cost per conversion or target return if any.
-4. **Budget context**: monthly budget, seasonality, recent changes the user made to the account, with their dates.
-5. **Brand and competitors**: brand terms; competitors' names the user does, or does not, want to bid on.
-6. **Landing pages**: may they be fetched (politely, a handful); otherwise read from the working tree, or skipped.
-7. **Known and intentional**: things the user already knows and does not want reported. Copied into every brief.
+1. **Exports**: paths, and for each what it is. They may come from the platform, a reporting tool or an API dump (JSON). The search terms report and the conversion actions list are the two most useful.
+2. **Web analytics export, if any**: events per day and the list of purchases with their amounts, for the same period. It is what lets phase 2 test whether platform conversions are real sales; without it, phase 2 can only describe.
+3. **Period and currency**: as the user understands them; phase 1 checks them against the files.
+4. **Business goal**: what a conversion is, which conversion actions count as the real goal, what one is worth if known, target cost per conversion or target return if any.
+5. **Budget context**: monthly budget, seasonality, recent changes the user made to the account, with their dates.
+6. **Brand and competitors**: brand terms; competitors' names the user does, or does not, want to bid on.
+7. **Landing pages**: may they be fetched (politely, a handful); otherwise read from the working tree, or skipped.
+8. **Known and intentional**: things the user already knows and does not want reported. Copied into every brief.
 
 ## Phases
 
@@ -36,26 +37,40 @@ Every figure, in every phase, carries its file, its filter, its period and its c
 
 When the files cover different periods, each figure names its own period, and no figure adds or compares two periods unless both are stated.
 
+Private data: never copy a customer identifier, a name or a transaction id from an export into a finding; cite the row filter instead.
+
 Judgement threshold: a search term, ad or segment is judged only when it has at least 30 clicks in the period, or spend above twice the account's average cost per conversion. When tracking is unreliable (phase 2) or the account has no conversions, the click threshold applies alone. Each findings file states the threshold it used on its first line.
 
 1. **Intake** (Light)
    - Purpose: for each file, its columns, row count, period found, currency, level of detail and obvious gaps (no conversions column, totals rows, mixed date ranges, mixed currencies). Normalise with a script into `ads-audit/data/*.csv`: one header row, no totals or subtotal rows, numeric columns parsed (thousands separators, percent signs, currency symbols removed), dates in ISO format. Never convert a currency.
+   - Also report the limits of the data source itself: row caps (a list cut at a round number), positive and negative keywords mixed with no column to tell them apart, bucketed values that are bounds rather than measures (a share reported as exactly 0.0999 or 0.9001), tables not split by campaign, fields that look like credentials. Fields that look like tokens or keys are never copied into the normalised data.
    - Deliverable: `ads-audit/data/*.csv` and their script, written by the worker; content of `ads-audit/intake.md`, returned as text: what the data covers, what is missing, and which checks of phases 2 to 4 will therefore be "unknown".
 2. **Conversion tracking** (Heavy, first and alone)
    - Purpose: list the conversion actions and which ones count in the reported conversion total. Look for double counting (two actions for one event, counts above clicks, a goal recorded several times per click), soft actions counted as the goal (page views, clicks, scrolls), a goal action that is never recorded, and counts inconsistent with the business goal in the inputs.
+   - Methods, where the data allows:
+     - conversions per click by period, to find regime changes and their dates (a jump or a drop by a large factor);
+     - daily correlation of platform conversions with each analytics event, per regime: which event the series follows, which it does not;
+     - decomposition of each day's conversion value into fixed amounts and into the analytics purchase amounts of the same day, to expose fixed-value actions and purchases counted twice;
+     - platform conversion value against analytics revenue over the same days;
+     - an earlier period obtained as the difference between two exports of different lengths is allowed, and said so.
    - Verdict, on the first line: `trusted`, `unreliable` or `unknown`, with the reason. Unless it is `trusted`, every cost per conversion and conversion rate downstream is labelled unreliable.
+   - The findings end with the exact exports that would settle what cannot be decided: the list of conversion actions with their settings, a report segmented by conversion action and day, the change history around the regime dates.
    - Deliverable: content of `ads-audit/findings-tracking.md`, returned as text.
 3. **Waste** (Careful)
    - Purpose: search terms that spent with no conversion, grouped by theme, with spend and clicks per theme; irrelevant terms and the negatives that would stop them, with match type; spend by device, location, hour or placement where exported; brand and non-brand terms mixed in one campaign.
    - Every proposed negative is tested against the brand terms and against every term that converted in the period, using the match type's containment rule: if it would block one, drop it.
+   - Without a search terms report: `negatives.csv` holds its header only and the findings say why; keyword relevance is then stated as questions for the user, grouped by theme with spend per theme, never as waste.
+   - Automated campaigns with no keyword level: state the share of spend that cannot be analysed and the exports that would open it; this share goes in the limits of `actions.md`.
    - Deliverable: `ads-audit/negatives.csv` (written by the worker) with header `term,proposed_negative,match_type,spend,clicks,conversions,reason`; content of `ads-audit/findings-waste.md`, returned as text.
 4. **Structure and ads** (Medium)
    - Purpose: campaigns limited by budget while others spend without converting; each campaign's bid strategy shown next to its conversions in the period (a mismatch is stated with that figure, never with a platform rule from memory); ad groups holding unrelated keywords; match type mix; ads and assets present per ad group; ad promise against landing page content where the page is readable.
+   - Spend per day by period: a change of spend regime and its date. The exported budget is the current one, not the history: no spending pace is judged against it without the budget change history.
    - Landing pages: only URLs found in the exports, at most 10, one request every 3 seconds, only if the user allowed it; otherwise the working tree, or "unknown".
    - Deliverable: content of `ads-audit/findings-structure.md`, returned as text.
 5. **Prioritise** (orchestrator only, never delegated)
    - Purpose: merge the findings into `ads-audit/actions.md`. It starts with the data limits and the tracking verdict, then a "Decisions for the user" list (facts only the user can confirm, choices that are theirs), then at most 15 actions ordered by money at stake for the stated goal.
    - Each action: what to do, where (campaign, ad group, term), evidence references (finding lines), spend concerned over the period (computed from `ads-audit/data/`, with period and currency), effort (S, M, L), risk, how the result will be verified and after how long, and the decision it depends on, if any.
+   - An action that depends on a fact only the user knows (what changed on a date, which action must be the primary one, whether a neighbouring town is targeted on purpose) says which decision it waits for. An action may state an amount as a difference between two observed spending paces only if it says it is a computation on the exports, not a forecast.
    - No forecast of clicks, conversions, cost per conversion or revenue. While tracking is not `trusted`, no action raises a budget or a bid; fixing tracking comes first.
    - Deliverable: `ads-audit/actions.md`.
 
@@ -64,6 +79,8 @@ Judgement threshold: a search term, ad or segment is judged only when it has at 
 Finding line format, used by all findings files:
 
 `[severity: critical|major|minor] <campaign / ad group / term, or file:row filter> | <problem> | evidence: <figures with period and currency> | method: <script and filter> | fix: <concrete change>`
+
+Severity: `critical` = a tracking defect that makes bidding optimise on something that is not the goal, or spend proved to buy nothing; `major` = a real defect with money attached, or an unknown that hides a large share of spend; `minor` = the rest. A question of relevance (geography, intent, a neighbouring product) is never `critical`: it is stated as a question and goes to "Decisions for the user".
 
 Every findings file ends with a section `## Checked, nothing found`: one line per check that came back clean, with its method.
 
@@ -108,8 +125,9 @@ Every findings file ends with a section `## Checked, nothing found`: one line pe
 
 ## Review checklist
 
-- Recompute at least 5 figures per findings file (all of them if fewer) from `ads-audit/data/*.csv` with the stated filter: they must match.
+- Recompute at least 5 figures per findings file (all of them if fewer) from `ads-audit/data/*.csv` with the stated filter, using the orchestrator's own independent script or command, not by re-running the worker's script: they must match.
 - Save each findings file only after its recompute, with a `## Verification` section at its end saying what the worker and the orchestrator recomputed.
+- A relevance question rated `critical` by a worker is downgraded when the file is saved, with a note.
 - `intake.md` covers every file the user named; a file that could not be read is listed, with the reason.
 - Totals in `intake.md` match the sum of the normalised rows; no totals row was counted twice.
 - Every amount states its period and currency; none is a projection.
@@ -127,5 +145,6 @@ Every findings file ends with a section `## Checked, nothing found`: one line pe
 - Never judge a search term, an ad or a segment below the stated threshold of clicks or spend.
 - Never recommend raising a budget or a bid while conversion tracking is unverified.
 - Never propose a negative that blocks a brand term or a term with conversions in the period.
+- Never copy a customer identifier, a name or a transaction id from an export into a finding; cite the row filter instead.
 - Never put the account's data into a request to a third party, and never copy client names or figures outside `ads-audit/`.
 - Never call a paid API or service without the user's quoted authorisation.
