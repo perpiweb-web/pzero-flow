@@ -80,7 +80,7 @@ Bundled packs:
 | [`seo`](plugins/pzero-flow/skills/pzero-flow/packs/seo/PACK.md) | `/pzero-flow seo: <task>` | Evidence-based organic search audit, at most 15 actions ranked by business value, read-only unless `audit and fix`. | run on a real site |
 | [`redesign`](plugins/pzero-flow/skills/pzero-flow/packs/redesign/PACK.md) | `/pzero-flow redesign: <task>` | Inventory before and after, nothing disappears without the user's yes, conversion paths exercised. | experimental, not yet run on a real case |
 | [`code-audit`](plugins/pzero-flow/skills/pzero-flow/packs/code-audit/PACK.md) | `/pzero-flow code-audit: <task>` | Read-only audit for security, robustness and maintainability, every finding at file and line, never a secret value. | run on a real project |
-| [`seo-article`](plugins/pzero-flow/skills/pzero-flow/packs/seo-article/PACK.md) | `/pzero-flow seo-article: <task>` | One sourced article built on the author's own material, stops if it brings nothing new, never publishes. | experimental, not yet run on a real case |
+| [`seo-article`](plugins/pzero-flow/skills/pzero-flow/packs/seo-article/PACK.md) | `/pzero-flow seo-article: <task>` | One sourced article built on the author's own material, stops if it brings nothing new, never publishes. | run on a real article |
 | [`ads-audit`](plugins/pzero-flow/skills/pzero-flow/packs/ads-audit/PACK.md) | `/pzero-flow ads-audit: <task>` | Paid search audit from exports, tracking checked first, every amount computed, never forecast. | run on a real account |
 
 ## House rules

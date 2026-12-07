@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.2.4
+
+seo-article pack 1.0.0, after its first run on a real article:
+
+- Fact check is adversarial: two new statuses, `weakened` (a quantifier, duration, cause or total stretched beyond its source) and `untested`; own elements are re-opened at their project source, and every command the article gives is run on a local fixture.
+- The drafter returns a trace block (ids per paragraph), may not lend the author thoughts or gestures no own element contains, and may not give a command it has not run.
+- The effort gate records what each own element does not establish (cause, origin, start date, duration).
+- A few external facts are re-read by an agent that has not seen `facts.csv` (modal verbs: "can" is not "must").
+- Phases 5 and 6 run in parallel; new On-page task template.
+- The handoff always lists disclosures about the user's own systems, bounded durations and anything implied fixed that is not.
+
 ## 2.2.3
 
 - ads-audit pack 1.0.1: the account's change log or notes are read before the tracking phase, so a logged decision is reported as known, not as a discovery.
