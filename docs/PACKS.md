@@ -14,7 +14,7 @@ The orchestrator looks in three places, first hit wins:
 2. `~/.claude/pzero-flow/packs/<name>/PACK.md`
 3. `packs/<name>/PACK.md` next to the skill's `SKILL.md`, inside the plugin
 
-A project pack therefore overrides a personal pack of the same name, which overrides a bundled one. Names starting with `_` are never resolved: `packs/_template/` in the plugin is a skeleton to copy, not a pack. Version 1 bundles no trade pack.
+A project pack therefore overrides a personal pack of the same name, which overrides a bundled one. Names starting with `_` are never resolved: `packs/_template/` in the plugin is a skeleton to copy, not a pack. The plugin bundles one pack, `seo`, which you can read as a real-size example.
 
 ## Invoking and listing
 

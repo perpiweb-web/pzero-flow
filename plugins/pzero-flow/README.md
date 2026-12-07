@@ -26,7 +26,7 @@ Restart the session afterwards. To install by hand instead, see the [repository 
 
   The orchestrator is the session model (reference setup: Fable, high effort). `pzero-fable` runs on the Fable model; without access to it, change `model:` in [agents/pzero-fable.md](agents/pzero-fable.md) (say, to `opus`).
 
-- **Pack template** ([skills/pzero-flow/packs/_template/PACK.md](skills/pzero-flow/packs/_template/PACK.md)). This release bundles no trade pack yet; SEO, redesign and audit packs are planned.
+- **Pack template** ([skills/pzero-flow/packs/_template/PACK.md](skills/pzero-flow/packs/_template/PACK.md)). This release bundles the `seo` pack ([skills/pzero-flow/packs/seo/PACK.md](skills/pzero-flow/packs/seo/PACK.md)); redesign and audit packs are planned.
 
 ## Packs and house rules
 

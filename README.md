@@ -73,7 +73,7 @@ The first form runs a pack; the second lists the packs found. Packs are looked u
 
 If the word before the colon is not a known pack, the whole argument is the task and the generic flow runs. Format and a worked example: [docs/PACKS.md](docs/PACKS.md). Start from the [template](plugins/pzero-flow/skills/pzero-flow/packs/_template/PACK.md).
 
-This release ships the pack system, the template and its documentation, but no trade pack yet. SEO, redesign and audit packs are planned.
+The [`seo` pack](plugins/pzero-flow/skills/pzero-flow/packs/seo/PACK.md) is bundled: an evidence-based organic search audit (inventory crawl, then technical, content and intent, and internal linking audits) that ends in at most 15 actions ranked by business value. It is read-only unless you ask for `audit and fix`. Redesign and audit packs are planned.
 
 ## House rules
 
@@ -151,7 +151,11 @@ Mods are built on function hooks (`hooks/register.tsx`), an early-access Claude 
 /pzero-flow changelog: release notes for v1.4.0
 ```
 
-The second line runs the `changelog` pack if you have one (the example in [docs/PACKS.md](docs/PACKS.md)); otherwise it runs as a plain task. `/pzero-flow packs` shows which packs are available. Installed from the marketplace, type `/pzero-flow:pzero-flow` instead of `/pzero-flow`.
+```
+/pzero-flow seo: audit https://example.com, goal: quote requests
+```
+
+The third line runs the bundled `seo` pack; its deliverables land in `seo-audit/`. The second runs the `changelog` pack if you have one (the example in [docs/PACKS.md](docs/PACKS.md)); otherwise it runs as a plain task. `/pzero-flow packs` shows which packs are available. Installed from the marketplace, type `/pzero-flow:pzero-flow` instead of `/pzero-flow`.
 
 ## Progress bar
 
@@ -165,6 +169,7 @@ plugins/pzero-flow/
   .claude-plugin/plugin.json               manifest
   skills/pzero-flow/SKILL.md               the orchestrator's playbook
   skills/pzero-flow/packs/_template/       pack skeleton, never resolved
+  skills/pzero-flow/packs/seo/             SEO audit pack
   agents/pzero-*.md                        the five worker tiers
 plugins/pzero-progress/
   .claude-plugin/plugin.json               manifest and settings

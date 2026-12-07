@@ -73,7 +73,7 @@ La première forme lance un pack ; la seconde liste les packs trouvés. Les pack
 
 Si le mot avant les deux-points n'est pas un pack connu, tout l'argument devient la tâche et le flux générique s'exécute. Format et exemple complet : [docs/PACKS.md](docs/PACKS.md) (en anglais). Partir du [modèle](plugins/pzero-flow/skills/pzero-flow/packs/_template/PACK.md).
 
-Cette version fournit le système de packs, le modèle et sa documentation, mais encore aucun pack métier. Des packs SEO, refonte et audit sont prévus.
+Le [pack `seo`](plugins/pzero-flow/skills/pzero-flow/packs/seo/PACK.md) est fourni : un audit de référencement naturel fondé sur des preuves (crawl d'inventaire, puis audits technique, de contenu et d'intention, et de maillage interne) qui aboutit à 15 actions au plus, classées par valeur business. Il est en lecture seule, sauf si vous demandez `audit and fix`. Des packs refonte et audit sont prévus.
 
 ## Règles maison
 
@@ -151,7 +151,11 @@ Les mods reposent sur les hooks de fonction (`hooks/register.tsx`), une API de C
 /pzero-flow changelog: release notes for v1.4.0
 ```
 
-La seconde ligne lance le pack `changelog` si vous en avez un (l'exemple de [docs/PACKS.md](docs/PACKS.md)) ; sinon elle s'exécute comme une tâche ordinaire. `/pzero-flow packs` montre les packs disponibles. Installé depuis la marketplace, taper `/pzero-flow:pzero-flow` au lieu de `/pzero-flow`.
+```
+/pzero-flow seo: audit https://example.com, goal: quote requests
+```
+
+La troisième ligne lance le pack `seo` fourni ; ses livrables arrivent dans `seo-audit/`. La seconde lance le pack `changelog` si vous en avez un (l'exemple de [docs/PACKS.md](docs/PACKS.md)) ; sinon elle s'exécute comme une tâche ordinaire. `/pzero-flow packs` montre les packs disponibles. Installé depuis la marketplace, taper `/pzero-flow:pzero-flow` au lieu de `/pzero-flow`.
 
 ## Barre de progression
 
@@ -165,6 +169,7 @@ plugins/pzero-flow/
   .claude-plugin/plugin.json               manifeste
   skills/pzero-flow/SKILL.md               les consignes de l'orchestrateur
   skills/pzero-flow/packs/_template/       squelette de pack, jamais résolu
+  skills/pzero-flow/packs/seo/             pack d'audit SEO
   agents/pzero-*.md                        les cinq niveaux d'ouvriers
 plugins/pzero-progress/
   .claude-plugin/plugin.json               manifeste et réglages

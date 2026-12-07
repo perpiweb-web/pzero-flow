@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.0
+
+- First bundled pack: `seo` 1.0.0, an evidence-based organic search audit. Read-only by default, optional fixes in the working tree, 7 phases, ranked action list.
+
 ## 2.0.0
 
 First release of the fork. From savvy-flow 1.2.0 and savvy-progress 1.2.1
