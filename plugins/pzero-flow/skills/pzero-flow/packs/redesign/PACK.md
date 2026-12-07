@@ -1,7 +1,7 @@
 ---
 name: redesign
-description: "Redesign of existing pages or screens in the working tree, with an inventory before and after so nothing that makes them work disappears without the user's yes. Experimental: not yet run on a real case."
-version: 0.9.0
+description: "Redesign of existing pages or screens in the working tree, with an inventory before and after so nothing that makes them work disappears without the user's yes. Run on a real landing page."
+version: 1.0.0
 ---
 
 ## When to use
@@ -31,17 +31,20 @@ Ask in one batch; skip what the request or the project already answers.
 
 All deliverables go in `redesign/` at the project root; scratch scripts go in `redesign/_scripts/<phase>/`. Workers cannot write report files: Diagnosis and Conversion check return their report as text, and the orchestrator saves it after checking. Workers may write CSV, JSON, screenshots, scripts, and the site's own source files in the Build phase.
 
-Order: 1, then 2, then 3. The flow stops at 3 until the user approves the direction. Build tasks run in parallel only when they touch different files. 5 and 6 run after every Build task is accepted. The flow stops at 5 on any `unapproved` row.
+Order: 1 and 2 run in parallel (the diagnosis takes its own captures), then 3. The flow stops at 3 until the user approves the direction. Build tasks run in parallel only when they touch different files. 5 and 6 run in parallel after every Build task is accepted, by workers that did not build. The flow stops at 5 on any `unapproved` row.
 
-Approvals: every yes the user gives (direction, a removal, a change to a protected element) is recorded by the orchestrator in the `## Approved changes` section of `redesign/direction.md`, with the inventory row key and the user's words. Phase 5 reads approvals from there only.
+Working copy: when the source belongs to a project another session may be editing, or to a live site's deploy folder, work on a frozen copy and keep a second untouched copy of the state before, so that before and after can be diffed and served side by side. `changes.md` then says how to carry the result back.
+
+Approvals: every yes the user gives (direction, a removal, a change to a protected element) is recorded by the orchestrator in the `## Approved changes` section of `redesign/direction.md`, with the inventory row key and the user's words. Phase 5 reads approvals from there only. When the user approves a lot, the orchestrator writes down every row that lot touches, behaviours and script or style references included, not only the visible ones: a row missing from the list comes back `unapproved` at phase 5. New copy written during the build (error messages, helper text) is never covered by the approval of a lot: it is listed and needs its own yes. A change the orchestrator makes itself after the build goes through the same diff.
 
 Breakpoints: those set by input 6, and always at least one small and one wide screen; the same set before and after.
 
 1. **Inventory before** (Light)
    - Purpose: for each page in scope, from the built output when the project builds, otherwise from the source, list every element that could be lost.
+   - The inventory also covers what a restyle breaks silently: behaviours read from the scripts (prefill, validation rules, menu), form handler fields and redirects, asset references with their cache parameter, and media queries such as reduced motion.
    - Deliverable: `redesign/inventory-before.csv`, one row per element; the script that wrote it in `redesign/_scripts/inventory/`, reusable as is in phase 5. Screenshots at the main breakpoints in `redesign/before/` when a tool is available.
 2. **Diagnosis** (Heavy)
-   - Purpose: judge the pages against the business goal: visual hierarchy, clarity of the first screen, proof, calls to action, reading order on small screens, accessibility (contrast, focus, alt text, information carried by colour alone), consistency of components, anything that looks templated. Performance only if measured.
+   - Purpose: judge the pages against the business goal: visual hierarchy, clarity of the first screen, proof, calls to action, reading order on small screens, accessibility (contrast measured on the real background at its worst moment when the background moves, focus, alt text, information carried by colour alone, the page under reduced motion, without JavaScript and by keyboard only), consistency of components, anything that looks templated. Performance only if measured.
    - Every point carries evidence: file:line, measured contrast ratio, or screenshot region.
    - Deliverable: content of `redesign/diagnosis.md`, returned as text.
 3. **Direction** (orchestrator only, never delegated; section 2 of the playbook applies)
@@ -55,16 +58,16 @@ Breakpoints: those set by input 6, and always at least one small and one wide sc
    - Deliverable: the changed source files.
 5. **Inventory after and diff** (Light)
    - Purpose: rebuild, rerun the phase 1 script unchanged, compare.
-   - Deliverable: `redesign/inventory-after.csv`; `redesign/diff.csv`, every row present before and absent or changed after, with status `approved` (its key is in `## Approved changes`) or `unapproved`; screenshots in `redesign/after/` at the same breakpoints as before.
+   - Deliverable: `redesign/inventory-after.csv`; `redesign/diff.csv`, every row present before and absent or changed after, and every row added, with status `approved` (its key is in `## Approved changes`), `artefact` (the difference comes from how the script counts, proven by opening the source: a reworded text that changes a key, a file size, a tag counted under another type) or `unapproved`; when in doubt, `unapproved`; screenshots in `redesign/after/` at the same breakpoints as before.
 6. **Conversion check** (Careful)
-   - Purpose: exercise each conversion path on the built result: the form posts to the same action with the same method and field names, required validation still works, phone and email links are intact, each tracking tag and event is present and fires where a tool allows observing it, the scripts the path needs are loaded on the real page. A page that answers 200 proves nothing.
+   - Purpose: exercise each conversion path on the built result: the form posts to the same action with the same method and field names, required validation still works, phone and email links are intact, each tracking tag and event is present and fires where a tool allows observing it, the scripts the path needs are loaded on the real page. Compare the request body of the same filling before and after. Test the new page with the old cached assets when asset names or cache parameters did not change. Check that any client-side validation the build tightened refuses nothing the server accepts. A server-side handler that sends mail or writes data runs only on a copy with sending neutralised and proven so (a stub that logs), never as is. A page that answers 200 proves nothing.
    - Deliverable: content of `redesign/conversion-check.md`, returned as text.
 7. **Close** (orchestrator only)
    - Deliverable: `redesign/changes.md`: what changed, what was kept, losses approved (with the user's words), deviations from the direction, what was not verified and why.
 
 ## Task templates
 
-Inventory row key: `page,type,identifier`. Location is recorded but is not part of the key, since line numbers move with any edit. Types: `heading`, `text`, `table`, `form`, `link_internal`, `link_external`, `image`, `structured_data`, `price`, `phone`, `email`, `script`, `meta_title`, `meta_description`, `canonical`, `cta`.
+Inventory row key: `page,type,identifier`. Location is recorded but is not part of the key, since line numbers move with any edit; for the same reason no line number, byte size or CSS class goes into `identifier` or `detail`. A key built from a text changes when the text is reworded: prefer a structural identifier (section id and rank) for headings and text blocks, with the text in `detail`. Types: `heading`, `text`, `table`, `form`, `link_internal`, `link_external`, `image`, `structured_data`, `price`, `phone`, `email`, `script`, `meta_title`, `meta_description`, `canonical`, `cta`.
 
 ### Inventory (before or after)
 
@@ -87,7 +90,9 @@ Inventory row key: `page,type,identifier`. Location is recorded but is not part 
 > Direction, verbatim: <the approved text of `redesign/direction.md`>.
 > Inventory rows this task may remove or alter: <keys, or "none">. Approved changes that apply: <entries, or "none">.
 > Before each edit, list the inventory rows it would remove or alter. If anything outside the allowed list would be removed or altered, stop and report instead of editing.
-> Do not: touch files outside <paths>; add a script, font host or tracker; write copy that states a fact; deploy or publish.
+> Do not: touch files outside <paths>; add a script, font host or tracker; write copy that states a fact; rename a class, id or element the inventory script keys on; deploy or publish.
+> New copy you had to write (error messages, helper text, adapted labels): list each sentence in your report as needing the user's yes.
+> If asset files changed, say whether their names or cache parameters changed too.
 > Verify: rebuild with <command>; confirm every allowed row is in its intended state and every other row of these files is unchanged; report states implemented (hover, focus, error, empty, loading).
 
 ### Conversion check
@@ -100,7 +105,7 @@ Inventory row key: `page,type,identifier`. Location is recorded but is not part 
 ## Deliverables
 
 - `redesign/inventory-before.csv`, `redesign/inventory-after.csv`: header `page,type,identifier,detail,location`.
-- `redesign/diff.csv`: header `page,type,identifier,before,after,status`; no `unapproved` row at close.
+- `redesign/diff.csv`: header `page,type,identifier,change,before,after,status,reason`; no `unapproved` row at close.
 - `redesign/before/`, `redesign/after/`: screenshots at the same breakpoints, when a tool was available.
 - `redesign/diagnosis.md`, `redesign/conversion-check.md`: saved by the orchestrator, ending with `## Checked, nothing found` and `## Verification`.
 - `redesign/direction.md`: the approved direction, ending with `## Approved changes` (row key, user's words).
@@ -109,7 +114,7 @@ Inventory row key: `page,type,identifier`. Location is recorded but is not part 
 
 ## Review checklist
 
-- `diff.csv` has no `unapproved` row; spot-check 10 rows of each inventory against the source.
+- `diff.csv` has no `unapproved` row, each `artefact` row was proven in the source, and new copy from the build has the user's yes; spot-check 10 rows of each inventory against the source.
 - The inventory script is the same file for before and after; the row counts per type are explained by approved changes.
 - Look at the visual result yourself (preview or screenshots) at the main breakpoints: a worker's "done" does not close a design task.
 - Every conversion path was exercised, not inferred; anything not exercisable is listed as not verified.

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.2.5
+
+redesign pack 1.0.0, after its first run on a real landing page. All five bundled packs have now been run on real cases.
+
+- Inventory covers what a restyle breaks silently (script behaviours, form handler fields, asset cache parameters, media queries), and keys carry no line number, byte size or class.
+- Diff has a third status, `artefact`, proven in the source; added rows are diffed too.
+- Approving a lot does not approve new copy written during the build; the orchestrator's own late changes go through the same diff.
+- Conversion check compares the request body before and after, tests new markup against old cached assets, checks that tightened client validation refuses nothing the server accepts, and runs a mail-sending handler only on a copy with sending neutralised.
+- Diagnosis measures contrast at the worst moment of a moving background and checks reduced motion, no-JavaScript and keyboard use.
+- Phases 1 and 2, then 5 and 6, run in parallel; work happens on a frozen copy when the project is live or shared.
+
 ## 2.2.4
 
 seo-article pack 1.0.0, after its first run on a real article:
