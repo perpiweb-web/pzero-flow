@@ -2,7 +2,7 @@
 plugins/pzero-flow/.claude-plugin/plugin.json: manifest of the skill plugin
 plugins/pzero-flow/skills/pzero-flow/SKILL.md: orchestrator playbook; the product's core
 plugins/pzero-flow/skills/pzero-flow/packs/: bundled packs; `_template/PACK.md` is the starting point
-plugins/pzero-flow/skills/pzero-flow/packs/seo/PACK.md: SEO audit pack (bundled)
+plugins/pzero-flow/skills/pzero-flow/packs/<name>/PACK.md: bundled packs (seo, redesign, code-audit, seo-article, ads-audit)
 plugins/pzero-flow/agents/: the five tier workers (model, effort, rules)
 plugins/pzero-progress/hooks/register.tsx: the mod: progress band, agents panel, the two tools
 plugins/pzero-progress/hooks/*.test.*: tests of the mod (`claude plugin test`)

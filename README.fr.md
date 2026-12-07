@@ -73,7 +73,15 @@ La première forme lance un pack ; la seconde liste les packs trouvés. Les pack
 
 Si le mot avant les deux-points n'est pas un pack connu, tout l'argument devient la tâche et le flux générique s'exécute. Format et exemple complet : [docs/PACKS.md](docs/PACKS.md) (en anglais). Partir du [modèle](plugins/pzero-flow/skills/pzero-flow/packs/_template/PACK.md).
 
-Le [pack `seo`](plugins/pzero-flow/skills/pzero-flow/packs/seo/PACK.md) est fourni : un audit de référencement naturel fondé sur des preuves (crawl d'inventaire, puis audits technique, de contenu et d'intention, et de maillage interne) qui aboutit à 15 actions au plus, classées par valeur business. Il est en lecture seule, sauf si vous demandez `audit and fix`. Des packs refonte et audit sont prévus.
+Packs fournis :
+
+| Pack | Commande | Ce qu'il fait | Statut |
+|---|---|---|---|
+| [`seo`](plugins/pzero-flow/skills/pzero-flow/packs/seo/PACK.md) | `/pzero-flow seo: <task>` | Audit de référencement naturel fondé sur des preuves, 15 actions au plus classées par valeur business, en lecture seule sauf `audit and fix`. | exécuté sur un vrai site |
+| [`redesign`](plugins/pzero-flow/skills/pzero-flow/packs/redesign/PACK.md) | `/pzero-flow redesign: <task>` | Inventaire avant et après, rien ne disparaît sans votre accord, parcours de conversion exercés. | expérimental, jamais exécuté sur un cas réel |
+| [`code-audit`](plugins/pzero-flow/skills/pzero-flow/packs/code-audit/PACK.md) | `/pzero-flow code-audit: <task>` | Audit en lecture seule de la sécurité, de la robustesse et de la maintenabilité, chaque constat à son fichier et sa ligne, jamais une valeur de secret. | expérimental, jamais exécuté sur un cas réel |
+| [`seo-article`](plugins/pzero-flow/skills/pzero-flow/packs/seo-article/PACK.md) | `/pzero-flow seo-article: <task>` | Un article sourcé, bâti sur la matière propre de l'auteur, qui s'arrête s'il n'apporte rien de neuf et ne publie jamais. | expérimental, jamais exécuté sur un cas réel |
+| [`ads-audit`](plugins/pzero-flow/skills/pzero-flow/packs/ads-audit/PACK.md) | `/pzero-flow ads-audit: <task>` | Audit de la publicité sur les moteurs de recherche à partir d'exports, suivi des conversions vérifié d'abord, chaque montant calculé, aucune prévision. | expérimental, jamais exécuté sur un cas réel |
 
 ## Règles maison
 
@@ -155,6 +163,10 @@ Les mods reposent sur les hooks de fonction (`hooks/register.tsx`), une API de C
 /pzero-flow seo: audit https://example.com, goal: quote requests
 ```
 
+```
+/pzero-flow code-audit: audit this repository before the release
+```
+
 La troisième ligne lance le pack `seo` fourni ; ses livrables arrivent dans `seo-audit/`. La seconde lance le pack `changelog` si vous en avez un (l'exemple de [docs/PACKS.md](docs/PACKS.md)) ; sinon elle s'exécute comme une tâche ordinaire. `/pzero-flow packs` montre les packs disponibles. Installé depuis la marketplace, taper `/pzero-flow:pzero-flow` au lieu de `/pzero-flow`.
 
 ## Barre de progression
@@ -169,7 +181,7 @@ plugins/pzero-flow/
   .claude-plugin/plugin.json               manifeste
   skills/pzero-flow/SKILL.md               les consignes de l'orchestrateur
   skills/pzero-flow/packs/_template/       squelette de pack, jamais résolu
-  skills/pzero-flow/packs/seo/             pack d'audit SEO
+  skills/pzero-flow/packs/<name>/        packs fournis : seo, redesign, code-audit, seo-article, ads-audit
   agents/pzero-*.md                        les cinq niveaux d'ouvriers
 plugins/pzero-progress/
   .claude-plugin/plugin.json               manifeste et réglages

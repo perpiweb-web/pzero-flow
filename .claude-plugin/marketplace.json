@@ -3,7 +3,7 @@
   "owner": { "name": "Position Zero", "url": "https://github.com/perpiweb-web" },
   "metadata": { "description": "Position Zero's orchestrated delivery flow for Claude Code, with trade packs." },
   "plugins": [
-    { "name": "pzero-flow", "source": "./plugins/pzero-flow", "version": "2.1.1", "category": "skill",
+    { "name": "pzero-flow", "source": "./plugins/pzero-flow", "version": "2.2.0", "category": "skill",
       "description": "Orchestrator skill and five tiered worker subagents, extensible with trade packs." },
     { "name": "pzero-progress", "source": "./plugins/pzero-progress", "version": "2.0.0", "category": "mod",
       "description": "Live progress bar and agents panel for the pzero-flow orchestrator and its workers." }

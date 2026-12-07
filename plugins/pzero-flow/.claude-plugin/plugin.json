@@ -1,6 +1,6 @@
 {
   "name": "pzero-flow",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "description": "Orchestrated delivery flow: the session model plans, owns design and reviews; five tiered worker subagents implement. Extensible with trade packs. Pairs with the pzero-progress mod for a live progress bar and agents panel.",
   "author": { "name": "Position Zero", "url": "https://github.com/perpiweb-web" },
   "homepage": "https://github.com/perpiweb-web/pzero-flow/tree/main/plugins/pzero-flow",

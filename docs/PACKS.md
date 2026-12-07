@@ -14,7 +14,7 @@ The orchestrator looks in three places, first hit wins:
 2. `~/.claude/pzero-flow/packs/<name>/PACK.md`
 3. `packs/<name>/PACK.md` next to the skill's `SKILL.md`, inside the plugin
 
-A project pack therefore overrides a personal pack of the same name, which overrides a bundled one. Names starting with `_` are never resolved: `packs/_template/` in the plugin is a skeleton to copy, not a pack. The plugin bundles one pack, `seo`, which you can read as a real-size example.
+A project pack therefore overrides a personal pack of the same name, which overrides a bundled one. Names starting with `_` are never resolved: `packs/_template/` in the plugin is a skeleton to copy, not a pack. The plugin bundles five packs; `seo` has been run on a real site and is the real-size example to read, the four others are experimental.
 
 ## Invoking and listing
 
@@ -29,7 +29,7 @@ The text before the first colon is a pack name only if it is a single lowercase 
 
 ## Format
 
-YAML frontmatter, then up to seven sections in this order. "When to use" and "Review checklist" are required; the others are optional.
+YAML frontmatter, then up to seven sections in this order. "When to use" and "Review checklist" are required; the others are optional. Put the description in double quotes when it contains a colon, otherwise the YAML does not parse.
 
 ```
 ---

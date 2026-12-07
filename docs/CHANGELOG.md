@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.2.0
+
+Four experimental packs, never run on a real case yet (version 0.9.0):
+
+- `redesign`: redesigns existing pages or screens with an inventory before and after; nothing disappears without the user's yes.
+- `code-audit`: read-only audit of a codebase for security, robustness and maintainability; every finding at file and line, never a secret value.
+- `seo-article`: one sourced article built on the author's own material; stops if it brings nothing new, never publishes.
+- `ads-audit`: read-only paid search audit from exported reports; every amount computed from the exports, never a forecast.
+- Pack descriptions that contain a colon must be quoted in the frontmatter, otherwise the YAML does not parse.
+
 ## 2.1.1
 
 seo pack 1.1.0, after its first run on a real site:

@@ -73,7 +73,15 @@ The first form runs a pack; the second lists the packs found. Packs are looked u
 
 If the word before the colon is not a known pack, the whole argument is the task and the generic flow runs. Format and a worked example: [docs/PACKS.md](docs/PACKS.md). Start from the [template](plugins/pzero-flow/skills/pzero-flow/packs/_template/PACK.md).
 
-The [`seo` pack](plugins/pzero-flow/skills/pzero-flow/packs/seo/PACK.md) is bundled: an evidence-based organic search audit (inventory crawl, then technical, content and intent, and internal linking audits) that ends in at most 15 actions ranked by business value. It is read-only unless you ask for `audit and fix`. Redesign and audit packs are planned.
+Bundled packs:
+
+| Pack | Command | What it does | Status |
+|---|---|---|---|
+| [`seo`](plugins/pzero-flow/skills/pzero-flow/packs/seo/PACK.md) | `/pzero-flow seo: <task>` | Evidence-based organic search audit, at most 15 actions ranked by business value, read-only unless `audit and fix`. | run on a real site |
+| [`redesign`](plugins/pzero-flow/skills/pzero-flow/packs/redesign/PACK.md) | `/pzero-flow redesign: <task>` | Inventory before and after, nothing disappears without the user's yes, conversion paths exercised. | experimental, not yet run on a real case |
+| [`code-audit`](plugins/pzero-flow/skills/pzero-flow/packs/code-audit/PACK.md) | `/pzero-flow code-audit: <task>` | Read-only audit for security, robustness and maintainability, every finding at file and line, never a secret value. | experimental, not yet run on a real case |
+| [`seo-article`](plugins/pzero-flow/skills/pzero-flow/packs/seo-article/PACK.md) | `/pzero-flow seo-article: <task>` | One sourced article built on the author's own material, stops if it brings nothing new, never publishes. | experimental, not yet run on a real case |
+| [`ads-audit`](plugins/pzero-flow/skills/pzero-flow/packs/ads-audit/PACK.md) | `/pzero-flow ads-audit: <task>` | Paid search audit from exports, tracking checked first, every amount computed, never forecast. | experimental, not yet run on a real case |
 
 ## House rules
 
@@ -155,6 +163,10 @@ Mods are built on function hooks (`hooks/register.tsx`), an early-access Claude 
 /pzero-flow seo: audit https://example.com, goal: quote requests
 ```
 
+```
+/pzero-flow code-audit: audit this repository before the release
+```
+
 The third line runs the bundled `seo` pack; its deliverables land in `seo-audit/`. The second runs the `changelog` pack if you have one (the example in [docs/PACKS.md](docs/PACKS.md)); otherwise it runs as a plain task. `/pzero-flow packs` shows which packs are available. Installed from the marketplace, type `/pzero-flow:pzero-flow` instead of `/pzero-flow`.
 
 ## Progress bar
@@ -169,7 +181,7 @@ plugins/pzero-flow/
   .claude-plugin/plugin.json               manifest
   skills/pzero-flow/SKILL.md               the orchestrator's playbook
   skills/pzero-flow/packs/_template/       pack skeleton, never resolved
-  skills/pzero-flow/packs/seo/             SEO audit pack
+  skills/pzero-flow/packs/<name>/        bundled packs: seo, redesign, code-audit, seo-article, ads-audit
   agents/pzero-*.md                        the five worker tiers
 plugins/pzero-progress/
   .claude-plugin/plugin.json               manifest and settings

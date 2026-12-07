@@ -6,7 +6,7 @@ version: 0.1.0
 
 # Pack template
 
-Copy this folder to `<project>/.claude/pzero-flow/packs/<name>/` or `~/.claude/pzero-flow/packs/<name>/`, set `name` to the folder name (lowercase letters, digits, hyphens), then replace every section below. Names starting with `_` are never resolved, so this template never runs. Sections keep this order; all are optional except "When to use" and "Review checklist". Format reference: `docs/PACKS.md` in the pzero-flow repository.
+Copy this folder to `<project>/.claude/pzero-flow/packs/<name>/` or `~/.claude/pzero-flow/packs/<name>/`, set `name` to the folder name (lowercase letters, digits, hyphens), then replace every section below. Names starting with `_` are never resolved, so this template never runs. Sections keep this order; all are optional except "When to use" and "Review checklist". Put the description in double quotes when it contains a colon, otherwise the YAML does not parse. Format reference: `docs/PACKS.md` in the pzero-flow repository.
 
 ## When to use
 
