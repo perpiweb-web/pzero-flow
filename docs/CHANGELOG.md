@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.2.1
+
+code-audit pack 1.0.0, after its first run on a real project:
+
+- New "Deliverables folder" input; the folder is moved outside the project when a deploy script or the ignore rules could ship it.
+- Baseline from a checksum listing when the project has no git repository of its own; `actions.md` says which was used.
+- Anything that depends on the deployed state is labelled `not verified on the server`, with the user's own check in the limits.
+- The map lists hidden files and access rule files, with the rule behind every "served" or "denied", checked by the orchestrator before phases 2 to 4.
+- Workers may run small isolated proof scripts on made-up inputs, and count error kinds in the project's logs when allowed.
+- Duplicates across the three audits are merged into one action; refused reads become `not qualified` and a decision for the user.
+- Small projects drop one tier; documentation contradictions are `minor` unless they cause a wrong operation; no secret store outside the repository is opened.
+
 ## 2.2.0
 
 Four experimental packs, never run on a real case yet (version 0.9.0):
