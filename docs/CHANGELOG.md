@@ -6,6 +6,7 @@ No plugin change (still 2.2.7).
 
 - README and README.fr open on the five trades and on what sets the packs apart (every finding carries its evidence), with an output excerpt per pack on a made-up site; the engine moves to "Under the hood".
 - New `docs/DATA.md`: the exports worth providing per pack, and how to feed a pack from a data server the user runs.
+- "Usage" becomes "Writing a prompt" in both READMEs: the `<pack>: <task>` form, one line per bundled pack, and the three rules that decide whether a pack loads (one lowercase word, unknown name falls back to the generic flow, only the first colon counts).
 
 ## 2.2.7
 

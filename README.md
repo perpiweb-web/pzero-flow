@@ -115,25 +115,41 @@ Secrets are reported by location and kind, never by value. A vulnerability not t
 
 The `seo` and `ads-audit` packs work with no connection at all: drop your Search Console, analytics or ad platform exports in a folder and name it in the task. [docs/DATA.md](docs/DATA.md) lists the exports worth providing per pack, and how to feed a pack from an MCP server you run yourself.
 
-## Usage
+## Writing a prompt
 
-```
-/pzero-flow fix the crash when the import file is empty, and add a test for it
-```
-
-```
-/pzero-flow changelog: release notes for v1.4.0
-```
+The pack name, a colon, then the task:
 
 ```
 /pzero-flow seo: audit https://example.com, goal: quote requests
 ```
 
+| You type | What runs |
+|---|---|
+| `/pzero-flow packs` | lists the packs it finds, then stops |
+| `/pzero-flow seo: <task>` | SEO audit, read-only |
+| `/pzero-flow seo-article: <task>` | sourced article, never published |
+| `/pzero-flow ads-audit: <task>` | paid search audit, from exports |
+| `/pzero-flow code-audit: <task>` | code audit |
+| `/pzero-flow redesign: <task>` | redesign, on a copy |
+| `/pzero-flow <task>` | the generic flow, no pack |
+
+Installed from the marketplace, type `/pzero-flow:pzero-flow` instead of `/pzero-flow`.
+
+Three rules explain most misses:
+
+- **The pack name is one lowercase word** (letters, digits, hyphens) right before the first colon. `SEO: ...` or `seo audit: ...` load no pack: the whole line becomes a generic task.
+- **An unknown name does not stop the flow.** The generic flow runs and the plan says so in one line (`no pack "xxx" found, generic flow`). If you see that line, check the spelling with `/pzero-flow packs`.
+- **Only the first colon counts.** The task can hold others (a `https://` address, `goal: ...`) as long as the pack name comes first.
+
+In the task, say what the pack cannot guess: the site or folder to work on, where the exports are, and the scope (`internal linking only`, `security only`). The pack asks for the inputs still missing before it plans.
+
+Without a pack, write the task as you would to a colleague:
+
 ```
-/pzero-flow code-audit: audit this repository before the release
+/pzero-flow fix the crash when the import file is empty, and add a test for it
 ```
 
-The third line runs the bundled `seo` pack; its deliverables land in `seo-audit/`. The second runs the `changelog` pack if you have one (the example in [docs/PACKS.md](docs/PACKS.md)); otherwise it runs as a plain task. `/pzero-flow packs` shows which packs are available. Installed from the marketplace, type `/pzero-flow:pzero-flow` instead of `/pzero-flow`.
+Your own packs use the same form: `/pzero-flow changelog: release notes for v1.4.0` runs the `changelog` pack if you have one (the example in [docs/PACKS.md](docs/PACKS.md)).
 
 ## Progress bar
 
