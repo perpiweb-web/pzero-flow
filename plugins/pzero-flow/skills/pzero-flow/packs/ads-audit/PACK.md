@@ -1,7 +1,7 @@
 ---
 name: ads-audit
 description: "Read-only audit of a paid search account from exported reports, ending in a ranked action list whose amounts are computed from the exports."
-version: 1.0.0
+version: 1.0.1
 ---
 
 ## When to use
@@ -22,7 +22,7 @@ Ask in one batch; skip what the request or the project already answers.
 2. **Web analytics export, if any**: events per day and the list of purchases with their amounts, for the same period. It is what lets phase 2 test whether platform conversions are real sales; without it, phase 2 can only describe.
 3. **Period and currency**: as the user understands them; phase 1 checks them against the files.
 4. **Business goal**: what a conversion is, which conversion actions count as the real goal, what one is worth if known, target cost per conversion or target return if any.
-5. **Budget context**: monthly budget, seasonality, recent changes the user made to the account, with their dates.
+5. **Budget context**: monthly budget, seasonality, recent changes the user made to the account, with their dates. If a change log or notes exist for the account, read them before phase 2: a finding that matches a logged decision is reported as known and decided on its date, not as a discovery.
 6. **Brand and competitors**: brand terms; competitors' names the user does, or does not, want to bid on.
 7. **Landing pages**: may they be fetched (politely, a handful); otherwise read from the working tree, or skipped.
 8. **Known and intentional**: things the user already knows and does not want reported. Copied into every brief.

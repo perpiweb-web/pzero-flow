@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.3
+
+- ads-audit pack 1.0.1: the account's change log or notes are read before the tracking phase, so a logged decision is reported as known, not as a discovery.
+
 ## 2.2.2
 
 ads-audit pack 1.0.0, after its first run on a real account:
