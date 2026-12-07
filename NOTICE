@@ -1,0 +1,8 @@
+pzero-flow
+Copyright (c) 2026 Position Zero (Charles Albisson)
+
+This project is a fork of claude-kit by johnnyvizz
+(https://github.com/johnnyvizz/claude-kit), MIT licence, at commit c871c15.
+It derives from the plugins savvy-flow 1.2.0 and savvy-progress 1.2.1,
+renamed (pzero-flow, pzero-progress) and extended by Position Zero.
+The original MIT licence and copyright notice are kept in LICENSE.

@@ -1,0 +1,38 @@
+{
+  "name": "pzero-progress",
+  "version": "2.0.0",
+  "description": "Progress bar above the prompt for /pzero-flow, plus an agents panel (/agents-info): running, finished and planned subagents with model, task progress, context, cost and time.",
+  "author": {
+    "name": "Position Zero",
+    "url": "https://github.com/perpiweb-web"
+  },
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "language": {
+      "type": "string",
+      "title": "Panel language",
+      "description": "auto follows Claude Code's language setting, then the system locale; en, fr, ru or he (Hebrew, drawn right to left)",
+      "default": "auto",
+      "options": [
+        "auto",
+        "en",
+        "fr",
+        "ru",
+        "he"
+      ]
+    },
+    "autoOpen": {
+      "type": "string",
+      "title": "Open the agents panel",
+      "description": "pzero: when a pzero-flow worker starts or a plan is reported; any: also when any other subagent starts",
+      "default": "pzero",
+      "options": [
+        "pzero",
+        "any"
+      ]
+    }
+  },
+  "homepage": "https://github.com/perpiweb-web/pzero-flow/tree/main/plugins/pzero-progress",
+  "repository": "https://github.com/perpiweb-web/pzero-flow",
+  "license": "MIT"
+}
